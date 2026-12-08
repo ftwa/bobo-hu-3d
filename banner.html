@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOBO HU × @shiye977 — Pop-Out Banner Live (TikTok LIVE Studio / OBS)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #stage {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0) !important;
+      background-color: transparent !important;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <script src="./cgi-data.js"></script>
+  <script src="./fishit-data.js"></script>
+  <script src="./banner-engine.js"></script>
+  <script>
+    (function () {
+      const api = window.BoboHuBannerAPI;
+      const saved = api.loadSavedConfig();
+      const query = api.parseQueryConfig();
+      const cfg = Object.assign({}, api.DEFAULT_CONFIG, saved, query, { obsMode: true });
+      window.__boboBanner = new api.BoboHuBanner(document.getElementById('stage'), cfg);
+    })();
+  </script>
+</body>
+</html>
