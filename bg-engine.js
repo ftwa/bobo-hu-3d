@@ -1,113 +1,66 @@
 /**
- * BOBO HU — Full 9:16 Deep Ocean Background & TikTok Live Safe-Zone Frame Engine
- * Pure 2D Canvas 60 FPS (1080x1920) — zero external dependencies, ultra-low CPU.
- * Sits on the BOTTOM-MOST layer of TikTok LIVE Studio (behind Roblox & Top Banner).
+ * BOBO HU — Animated 3D CGI 9:16 Underwater Wallpaper Engine (TikTok LIVE Studio)
+ * Renders high-resolution Pixar/Blender 3D CGI underwater artwork with subtle living
+ * parallax drift, volumetric light shimmer, rising bubbles & bioluminescent sparkles.
  */
 (function (global) {
   'use strict';
 
-  const STORAGE_KEY = 'bobo_hu_bg_v1';
+  const STORAGE_KEY = 'bobo_hu_bg_v2';
 
-  const BG_THEMES = {
-    ocean: {
-      name: 'Ocean Deep Gold',
-      topBg: '#031126',
-      midBg: '#061d3a',
-      botBg: '#020b18',
-      auraTop: 'rgba(0, 229, 255, 0.24)',
-      auraBot: 'rgba(14, 118, 198, 0.22)',
-      rayColor: 'rgba(62, 238, 255, 0.085)',
-      waveA: 'rgba(0, 180, 235, 0.16)',
-      waveB: 'rgba(0, 229, 255, 0.11)',
+  const BG_ARTWORKS = {
+    'ocean-reef': {
+      id: 'ocean-reef',
+      name: 'Ocean Coral Reef',
+      desc: 'Terumbu karang & kristal emas (Match Banner Ocean)',
+      fallback: './assets/bg-ocean-reef.jpg',
+      topGlow: 'rgba(90, 240, 255, 0.16)',
+      sparkA: '#ffd24c',
+      sparkB: '#5ef6ff',
       borderA: '#00e5ff',
       borderB: '#ffd24c',
       accent: '#00e5ff',
       gold: '#ffd24c',
-      dockBg: 'rgba(5, 22, 46, 0.72)',
-      pillBg: 'rgba(0, 229, 255, 0.16)',
-      pillBorder: 'rgba(0, 229, 255, 0.55)',
-      pillText: '#bffaff',
-      sparkA: '#ffd24c',
-      sparkB: '#4df5ff',
+      dockBg: 'rgba(4, 18, 38, 0.64)',
+      pillBg: 'rgba(0, 229, 255, 0.18)',
+      pillBorder: 'rgba(0, 229, 255, 0.58)',
+      pillText: '#cdfaff',
     },
-    tiktok: {
-      name: 'TikTok Neon',
-      topBg: '#09091c',
-      midBg: '#120f2b',
-      botBg: '#060712',
-      auraTop: 'rgba(37, 244, 238, 0.20)',
-      auraBot: 'rgba(254, 44, 85, 0.19)',
-      rayColor: 'rgba(37, 244, 238, 0.075)',
-      waveA: 'rgba(254, 44, 85, 0.16)',
-      waveB: 'rgba(37, 244, 238, 0.12)',
-      borderA: '#25f4ee',
-      borderB: '#fe2c55',
-      accent: '#25f4ee',
-      gold: '#ff7fa0',
-      dockBg: 'rgba(14, 12, 32, 0.74)',
-      pillBg: 'rgba(254, 44, 85, 0.18)',
-      pillBorder: 'rgba(254, 44, 85, 0.55)',
-      pillText: '#ffd2dc',
-      sparkA: '#25f4ee',
-      sparkB: '#fe2c55',
-    },
-    sultan: {
-      name: 'Gold Sultan',
-      topBg: '#071419',
-      midBg: '#0e2226',
-      botBg: '#070c10',
-      auraTop: 'rgba(255, 210, 76, 0.22)',
-      auraBot: 'rgba(62, 242, 235, 0.16)',
-      rayColor: 'rgba(255, 210, 76, 0.08)',
-      waveA: 'rgba(255, 198, 48, 0.14)',
-      waveB: 'rgba(62, 242, 235, 0.11)',
-      borderA: '#ffd24c',
-      borderB: '#3ef2eb',
-      accent: '#ffd24c',
-      gold: '#ffe699',
-      dockBg: 'rgba(12, 24, 28, 0.74)',
-      pillBg: 'rgba(255, 210, 76, 0.16)',
-      pillBorder: 'rgba(255, 210, 76, 0.58)',
-      pillText: '#fff0bf',
-      sparkA: '#ffd24c',
-      sparkB: '#fff3c4',
-    },
-    forgotten: {
+    'forgotten-abyss': {
+      id: 'forgotten-abyss',
       name: 'Forgotten Abyss',
-      topBg: '#0b0620',
-      midBg: '#190c38',
-      botBg: '#060414',
-      auraTop: 'rgba(199, 125, 255, 0.24)',
-      auraBot: 'rgba(0, 229, 255, 0.18)',
-      rayColor: 'rgba(199, 125, 255, 0.085)',
-      waveA: 'rgba(155, 81, 255, 0.18)',
-      waveB: 'rgba(0, 229, 255, 0.12)',
+      desc: 'Palung ungu kristal & ubur-ubur (Match Forgotten)',
+      fallback: './assets/bg-forgotten-abyss.jpg',
+      topGlow: 'rgba(186, 125, 255, 0.17)',
+      sparkA: '#c77dff',
+      sparkB: '#3ef2ff',
       borderA: '#c77dff',
       borderB: '#00e5ff',
       accent: '#c77dff',
       gold: '#ffd24c',
-      dockBg: 'rgba(18, 10, 40, 0.74)',
-      pillBg: 'rgba(199, 125, 255, 0.18)',
+      dockBg: 'rgba(14, 8, 34, 0.66)',
+      pillBg: 'rgba(199, 125, 255, 0.20)',
       pillBorder: 'rgba(199, 125, 255, 0.58)',
-      pillText: '#eedbff',
-      sparkA: '#c77dff',
-      sparkB: '#00e5ff',
+      pillText: '#f0deff',
     },
   };
 
   const DEFAULT_CONFIG = {
-    theme: 'ocean',
-    showFrame: true,
-    gameTop: 18,      // % from top (leaves safe top TikTok header + Pop-Out Banner!)
-    gameHeight: 50,   // % of total 1920 height
-    showChatZone: true,
+    art: 'ocean-reef',
+    showMotion: true,
+    showBubbles: true,
+    showShimmer: true,
+    dim: 0.0,
+    speed: 1.0,
+    // Optional overlays — OFF by default so the 3D CGI artwork shines cleanly!
+    showFrame: false,
+    gameTop: 18,
+    gameHeight: 50,
+    showChatZone: false,
     chatLabel: 'LIVE CHAT',
-    showDock: true,
+    showDock: false,
     dockTitle: '⚡ POIN OTOMATIS',
     dockTag: '#GAME_ROBLOX • FISH IT!',
-    showBubbles: true,
-    showRays: true,
-    speed: 1.0,
     previewMock: false,
     obsMode: false,
   };
@@ -115,18 +68,25 @@
   function parseQueryConfig() {
     const p = new URLSearchParams(window.location.search);
     const out = {};
-    if (p.has('theme') && BG_THEMES[p.get('theme')]) out.theme = p.get('theme');
-    if (p.has('frame')) out.showFrame = p.get('frame') !== '0' && p.get('frame') !== 'false';
+    if (p.has('art') && BG_ARTWORKS[p.get('art')]) out.art = p.get('art');
+    if (p.has('theme')) {
+      const th = p.get('theme');
+      if (th === 'forgotten' || th === 'tiktok') out.art = 'forgotten-abyss';
+      else if (th === 'ocean' || th === 'sultan') out.art = 'ocean-reef';
+    }
+    if (p.has('motion')) out.showMotion = p.get('motion') !== '0' && p.get('motion') !== 'false';
+    if (p.has('bubbles')) out.showBubbles = p.get('bubbles') !== '0' && p.get('bubbles') !== 'false';
+    if (p.has('shimmer')) out.showShimmer = p.get('shimmer') !== '0' && p.get('shimmer') !== 'false';
+    if (p.has('dim')) out.dim = Math.max(0, Math.min(0.55, parseFloat(p.get('dim')) || 0));
+    if (p.has('speed')) out.speed = Math.max(0.3, Math.min(2.0, parseFloat(p.get('speed')) || 1.0));
+    if (p.has('frame')) out.showFrame = p.get('frame') === '1' || p.get('frame') === 'true';
     if (p.has('gameTop')) out.gameTop = Math.max(10, Math.min(32, parseFloat(p.get('gameTop')) || 18));
     if (p.has('gameH')) out.gameHeight = Math.max(34, Math.min(64, parseFloat(p.get('gameH')) || 50));
-    if (p.has('chat')) out.showChatZone = p.get('chat') !== '0' && p.get('chat') !== 'false';
+    if (p.has('chat')) out.showChatZone = p.get('chat') === '1' || p.get('chat') === 'true';
     if (p.has('chatLabel')) out.chatLabel = p.get('chatLabel');
-    if (p.has('dock')) out.showDock = p.get('dock') !== '0' && p.get('dock') !== 'false';
+    if (p.has('dock')) out.showDock = p.get('dock') === '1' || p.get('dock') === 'true';
     if (p.has('dockTitle')) out.dockTitle = p.get('dockTitle');
     if (p.has('dockTag')) out.dockTag = p.get('dockTag');
-    if (p.has('bubbles')) out.showBubbles = p.get('bubbles') !== '0' && p.get('bubbles') !== 'false';
-    if (p.has('rays')) out.showRays = p.get('rays') !== '0' && p.get('rays') !== 'false';
-    if (p.has('speed')) out.speed = Math.max(0.3, Math.min(2.2, parseFloat(p.get('speed')) || 1.0));
     return out;
   }
 
@@ -152,18 +112,26 @@
     const file = targetFile || 'bg-ocean.html';
     const base = new URL(file, window.location.href);
     const q = new URLSearchParams();
-    q.set('theme', cfg.theme || 'ocean');
-    q.set('frame', cfg.showFrame ? '1' : '0');
-    q.set('gameTop', String(cfg.gameTop != null ? cfg.gameTop : 18));
-    q.set('gameH', String(cfg.gameHeight != null ? cfg.gameHeight : 50));
-    q.set('chat', cfg.showChatZone ? '1' : '0');
-    if ((cfg.chatLabel || '').trim() !== 'LIVE CHAT') q.set('chatLabel', cfg.chatLabel || '');
-    q.set('dock', cfg.showDock ? '1' : '0');
-    if (cfg.dockTitle) q.set('dockTitle', cfg.dockTitle);
-    if (cfg.dockTag) q.set('dockTag', cfg.dockTag);
+    q.set('art', cfg.art || 'ocean-reef');
+    if (!cfg.showMotion) q.set('motion', '0');
     if (!cfg.showBubbles) q.set('bubbles', '0');
-    if (!cfg.showRays) q.set('rays', '0');
-    if (cfg.speed && Math.abs(cfg.speed - 1.0) > 0.02) q.set('speed', cfg.speed.toFixed(2));
+    if (!cfg.showShimmer) q.set('shimmer', '0');
+    if (cfg.dim && cfg.dim > 0.01) q.set('dim', Number(cfg.dim).toFixed(2));
+    if (cfg.speed && Math.abs(cfg.speed - 1.0) > 0.02) q.set('speed', Number(cfg.speed).toFixed(2));
+    if (cfg.showFrame) {
+      q.set('frame', '1');
+      q.set('gameTop', String(cfg.gameTop != null ? cfg.gameTop : 18));
+      q.set('gameH', String(cfg.gameHeight != null ? cfg.gameHeight : 50));
+    }
+    if (cfg.showChatZone) {
+      q.set('chat', '1');
+      if (cfg.chatLabel != null && cfg.chatLabel !== 'LIVE CHAT') q.set('chatLabel', cfg.chatLabel);
+    }
+    if (cfg.showDock) {
+      q.set('dock', '1');
+      if (cfg.dockTitle) q.set('dockTitle', cfg.dockTitle);
+      if (cfg.dockTag) q.set('dockTag', cfg.dockTag);
+    }
     base.search = q.toString();
     return base.toString();
   }
@@ -189,38 +157,30 @@
       this.container.appendChild(this.canvas);
       this.ctx = this.canvas.getContext('2d');
 
+      this.artImgs = {};
+      this._preloadArtworks();
+
       this.bubbles = [];
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < 34; i++) {
         this.bubbles.push({
           x: Math.random(),
           y: Math.random(),
-          r: 4 + Math.random() * 14,
-          vy: 0.018 + Math.random() * 0.042,
+          r: 4 + Math.random() * 12,
+          vy: 0.016 + Math.random() * 0.036,
           phase: Math.random() * Math.PI * 2,
-          alpha: 0.16 + Math.random() * 0.36,
+          alpha: 0.22 + Math.random() * 0.42,
         });
       }
 
       this.sparks = [];
-      for (let i = 0; i < 36; i++) {
+      for (let i = 0; i < 30; i++) {
         this.sparks.push({
           x: Math.random(),
           y: Math.random(),
           sz: 3 + Math.random() * 6,
-          vy: 0.008 + Math.random() * 0.02,
+          vy: 0.008 + Math.random() * 0.018,
           phase: Math.random() * Math.PI * 2,
           alt: i % 2 === 0,
-        });
-      }
-
-      this.rays = [];
-      for (let i = 0; i < 7; i++) {
-        this.rays.push({
-          x: 0.06 + i * 0.15,
-          w: 75 + (i % 3) * 48,
-          len: 820 + (i % 4) * 260,
-          tilt: 0.16 + (i % 3) * 0.05,
-          phase: i * 1.15,
         });
       }
 
@@ -232,9 +192,40 @@
       this._rafId = requestAnimationFrame(this._tick);
     }
 
+    _preloadArtworks() {
+      const dataMap = global.BOBO_BG_DATA || {};
+      Object.keys(BG_ARTWORKS).forEach((key) => {
+        const img = new Image();
+        img.onload = () => {
+          this.artImgs[key] = img;
+        };
+        img.src = dataMap[key] || BG_ARTWORKS[key].fallback;
+      });
+    }
+
     updateConfig(partial) {
       Object.assign(this.config, partial || {});
       if (this.config.obsMode) this.config.previewMock = false;
+    }
+
+    downloadImage() {
+      const artKey = this.config.art || 'ocean-reef';
+      const img = this.artImgs[artKey];
+      if (!img) return false;
+      const off = document.createElement('canvas');
+      off.width = this.W;
+      off.height = this.H;
+      const octx = off.getContext('2d');
+      octx.drawImage(img, 0, 0, this.W, this.H);
+      if (this.config.dim > 0.01) {
+        octx.fillStyle = `rgba(2, 8, 20, ${this.config.dim})`;
+        octx.fillRect(0, 0, this.W, this.H);
+      }
+      const a = document.createElement('a');
+      a.download = `bobo-hu-bg-${artKey}-1080x1920.png`;
+      a.href = off.toDataURL('image/png');
+      a.click();
+      return true;
     }
 
     _roundRect(ctx, x, y, w, h, r) {
@@ -256,16 +247,16 @@
       ctx.save();
       ctx.globalAlpha = alpha;
       const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
-      g.addColorStop(0, 'rgba(255,255,255,0.38)');
-      g.addColorStop(0.65, 'rgba(120,240,255,0.12)');
-      g.addColorStop(0.95, 'rgba(170,250,255,0.65)');
+      g.addColorStop(0, 'rgba(255,255,255,0.45)');
+      g.addColorStop(0.65, 'rgba(130,245,255,0.14)');
+      g.addColorStop(0.95, 'rgba(185,252,255,0.72)');
       g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
       ctx.beginPath();
       ctx.arc(cx - r * 0.32, cy - r * 0.32, r * 0.22, 0, Math.PI * 2);
       ctx.fill();
@@ -290,21 +281,6 @@
       ctx.restore();
     }
 
-    _drawCornerBracket(ctx, x, y, dx, dy, len, col) {
-      ctx.save();
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 14;
-      ctx.beginPath();
-      ctx.moveTo(x + dx * len, y);
-      ctx.lineTo(x, y);
-      ctx.lineTo(x, y + dy * len);
-      ctx.stroke();
-      ctx.restore();
-    }
-
     _loop(now) {
       if (this.disposed) return;
       this._rafId = requestAnimationFrame(this._tick);
@@ -318,85 +294,52 @@
       const ctx = this.ctx;
       const W = this.W;
       const H = this.H;
-      const theme = BG_THEMES[this.config.theme] || BG_THEMES.ocean;
+      const artKey = this.config.art || 'ocean-reef';
+      const meta = BG_ARTWORKS[artKey] || BG_ARTWORKS['ocean-reef'];
+      const img = this.artImgs[artKey];
 
-      // 1. Deep Abyssal Ocean Background Gradient (dark enough for crisp white TikTok chat!)
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-      bgGrad.addColorStop(0, theme.topBg);
-      bgGrad.addColorStop(0.32, theme.midBg);
-      bgGrad.addColorStop(0.72, theme.topBg);
-      bgGrad.addColorStop(1, theme.botBg);
-      ctx.fillStyle = bgGrad;
+      // 1. Full-Bleed 3D CGI Illustrated Underwater Wallpaper with gentle living drift!
+      ctx.fillStyle = '#031126';
       ctx.fillRect(0, 0, W, H);
 
-      // Breathing ambient radial auras (top banner zone & bottom wave zone)
-      const breath = 0.88 + 0.12 * Math.sin(t * 1.1);
-      ctx.save();
-      const topAura = ctx.createRadialGradient(W * 0.5, H * 0.11, 40, W * 0.5, H * 0.11, W * 0.72);
-      topAura.addColorStop(0, theme.auraTop);
-      topAura.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalAlpha = breath;
-      ctx.fillStyle = topAura;
-      ctx.fillRect(0, 0, W, H * 0.45);
-
-      const botAura = ctx.createRadialGradient(W * 0.62, H * 0.88, 30, W * 0.62, H * 0.88, W * 0.78);
-      botAura.addColorStop(0, theme.auraBot);
-      botAura.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = botAura;
-      ctx.fillRect(0, H * 0.55, W, H * 0.45);
-      ctx.restore();
-
-      // 2. Underwater Volumetric Caustic Light Rays
-      if (this.config.showRays) {
+      if (img) {
         ctx.save();
-        for (const r of this.rays) {
-          const sway = Math.sin(t * 0.65 + r.phase) * 58;
-          const rx = r.x * W + sway;
-          const rw = r.w * (0.9 + 0.15 * Math.sin(t * 0.9 + r.phase));
-          const endX = rx + Math.sin(r.tilt) * r.len;
-          const rayGrad = ctx.createLinearGradient(rx, -40, endX, r.len);
-          rayGrad.addColorStop(0, theme.rayColor);
-          rayGrad.addColorStop(0.55, theme.rayColor);
-          rayGrad.addColorStop(1, 'rgba(0,0,0,0)');
-
-          ctx.fillStyle = rayGrad;
-          ctx.beginPath();
-          ctx.moveTo(rx - rw * 0.4, -40);
-          ctx.lineTo(rx + rw * 0.4, -40);
-          ctx.lineTo(endX + rw * 1.25, r.len);
-          ctx.lineTo(endX - rw * 1.25, r.len);
-          ctx.closePath();
-          ctx.fill();
+        if (this.config.showMotion) {
+          const zoom = 1.028 + 0.008 * Math.sin(t * 0.42);
+          const dx = Math.sin(t * 0.31) * 10;
+          const dy = Math.cos(t * 0.27) * 12;
+          const dw = W * zoom;
+          const dh = H * zoom;
+          ctx.drawImage(img, (W - dw) / 2 + dx, (H - dh) / 2 + dy, dw, dh);
+        } else {
+          ctx.drawImage(img, 0, 0, W, H);
         }
         ctx.restore();
       }
 
-      // 3. Subtle Bottom Layered Deep-Sea Ocean Waves (ties into top Banner!)
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(0, H);
-      for (let x = 0; x <= W; x += 36) {
-        const wy = H - 185 + Math.sin(x * 0.0058 - t * 1.35) * 26 + Math.cos(x * 0.011 + t * 0.8) * 10;
-        ctx.lineTo(x, wy);
+      // 2. Subtle Volumetric Top Sunlight Pulse (blends organically with the 3D artwork!)
+      if (this.config.showShimmer) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const pulse = 0.55 + 0.45 * Math.sin(t * 1.15);
+        const cx = W * 0.5 + Math.sin(t * 0.55) * 60;
+        const g = ctx.createRadialGradient(cx, 80, 40, cx, 360, W * 0.78);
+        g.addColorStop(0, meta.topGlow);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H * 0.58);
+        ctx.restore();
       }
-      ctx.lineTo(W, H);
-      ctx.closePath();
-      ctx.fillStyle = theme.waveA;
-      ctx.fill();
 
-      ctx.beginPath();
-      ctx.moveTo(0, H);
-      for (let x = 0; x <= W; x += 36) {
-        const wy = H - 115 + Math.sin(x * 0.0075 + t * 1.7 + 1.4) * 20;
-        ctx.lineTo(x, wy);
+      // 3. Optional Brightness / Darkness Dimmer (for extra sharp TikTok live chat!)
+      const dim = Math.max(0, Math.min(0.55, Number(this.config.dim) || 0));
+      if (dim > 0.005) {
+        ctx.fillStyle = `rgba(2, 8, 20, ${dim})`;
+        ctx.fillRect(0, 0, W, H);
       }
-      ctx.lineTo(W, H);
-      ctx.closePath();
-      ctx.fillStyle = theme.waveB;
-      ctx.fill();
-      ctx.restore();
 
-      // 4. Rising Bubbles & Bioluminescent Sparks
+      // 4. Living Rising Translucent Bubbles & Bioluminescent Sparks
       if (this.config.showBubbles) {
         for (const b of this.bubbles) {
           b.y -= dt * speed * b.vy;
@@ -404,7 +347,7 @@
             b.y = 1.04;
             b.x = Math.random();
           }
-          const bx = b.x * W + Math.sin(t * 1.5 + b.phase) * 18;
+          const bx = b.x * W + Math.sin(t * 1.5 + b.phase) * 16;
           const by = b.y * H;
           this._drawBubble(ctx, bx, by, b.r, b.alpha);
         }
@@ -415,12 +358,12 @@
             s.y = 1.03;
             s.x = Math.random();
           }
-          const tw = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.8 + s.phase), 2);
-          this._drawStar(ctx, s.x * W, s.y * H, s.sz, s.alt ? theme.sparkA : theme.sparkB, tw * 0.75);
+          const tw = 0.2 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.6 + s.phase), 2);
+          this._drawStar(ctx, s.x * W, s.y * H, s.sz, s.alt ? meta.sparkA : meta.sparkB, tw * 0.78);
         }
       }
 
-      // Compute shared layout geometry for Game Frame & Bottom Zones
+      // Optional Overlays (only drawn if user explicitly enables them!)
       const gameTopPct = Math.max(10, Math.min(32, Number(this.config.gameTop) || 18));
       const gameHPct = Math.max(34, Math.min(64, Number(this.config.gameHeight) || 50));
       const frameX = 16;
@@ -428,273 +371,165 @@
       const frameY = Math.round(H * (gameTopPct / 100));
       const frameH = Math.round(H * (gameHPct / 100));
 
-      // 5. Glowing Game Capture Frame (hugs Roblox window cleanly from behind)
       if (this.config.showFrame) {
         ctx.save();
-        // Outer ambient halo
         this._roundRect(ctx, frameX, frameY, frameW, frameH, 24);
-        ctx.shadowColor = theme.borderA;
-        ctx.shadowBlur = 28;
-        ctx.fillStyle = 'rgba(2, 9, 20, 0.76)';
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        // Animated gradient border rim
+        ctx.shadowColor = meta.borderA;
+        ctx.shadowBlur = 22;
         const rimGrad = ctx.createLinearGradient(frameX, frameY, frameX + frameW, frameY + frameH);
-        const shift = 0.5 + 0.3 * Math.sin(t * 1.2);
-        rimGrad.addColorStop(0, theme.borderA);
-        rimGrad.addColorStop(shift, '#ffffff');
-        rimGrad.addColorStop(1, theme.borderB);
-        ctx.lineWidth = 4.5;
+        rimGrad.addColorStop(0, meta.borderA);
+        rimGrad.addColorStop(0.5, 'rgba(255,255,255,0.85)');
+        rimGrad.addColorStop(1, meta.borderB);
+        ctx.lineWidth = 4;
         ctx.strokeStyle = rimGrad;
         ctx.stroke();
-
-        // Sleek corner accent brackets
-        const cOff = 6;
-        const cLen = 42;
-        this._drawCornerBracket(ctx, frameX - cOff, frameY - cOff, 1, 1, cLen, theme.borderA);
-        this._drawCornerBracket(ctx, frameX + frameW + cOff, frameY - cOff, -1, 1, cLen, theme.borderB);
-        this._drawCornerBracket(ctx, frameX - cOff, frameY + frameH + cOff, 1, -1, cLen, theme.borderB);
-        this._drawCornerBracket(ctx, frameX + frameW + cOff, frameY + frameH + cOff, -1, -1, cLen, theme.borderA);
         ctx.restore();
       }
 
-      // 6. Bottom Area: Left Chat Safe Zone + Right Tidy Info/Goal Dock
-      const botStartY = frameY + frameH + 26;
-      const botSafeEnd = H - 125; // keeps bottom ~6.5% clear for TikTok comment/gift bar!
-      const botAvailH = Math.max(210, botSafeEnd - botStartY);
-      const panelH = Math.min(430, botAvailH);
+      const botStartY = frameY + frameH + 24;
+      const botSafeEnd = H - 125;
+      const panelH = Math.min(410, Math.max(200, botSafeEnd - botStartY));
 
-      // 6A. Bottom-Left Chat Safe Zone (dark translucent frosted backdrop so white chat pops!)
       if (this.config.showChatZone) {
         const cx = 24;
         const cw = this.config.showDock ? 506 : W - 48;
         ctx.save();
-        this._roundRect(ctx, cx, botStartY, cw, panelH, 26);
-        const chatGrad = ctx.createLinearGradient(cx, botStartY, cx, botStartY + panelH);
-        chatGrad.addColorStop(0, 'rgba(2, 10, 24, 0.58)');
-        chatGrad.addColorStop(1, 'rgba(2, 8, 18, 0.74)');
-        ctx.fillStyle = chatGrad;
-        ctx.fill();
-
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.11)';
-        ctx.stroke();
-
-        // Optional clean tiny header pill inside Chat Zone
-        const lbl = (this.config.chatLabel || '').trim().toUpperCase();
-        if (lbl) {
-          ctx.font = '800 20px "Segoe UI", system-ui, sans-serif';
-          const tw = ctx.measureText(lbl).width;
-          const pw = tw + 46;
-          const ph = 36;
-          this._roundRect(ctx, cx + 18, botStartY + 16, pw, ph, 18);
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-          ctx.fill();
-
-          // tiny pulsing aqua dot
-          const pulse = 0.55 + 0.45 * Math.sin(t * 3.5);
-          ctx.beginPath();
-          ctx.arc(cx + 36, botStartY + 34, 5.5, 0, Math.PI * 2);
-          ctx.fillStyle = theme.accent;
-          ctx.globalAlpha = pulse;
-          ctx.fill();
-          ctx.globalAlpha = 1;
-
-          ctx.fillStyle = 'rgba(225, 242, 255, 0.78)';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(lbl, cx + 50, botStartY + 35);
-        }
-        ctx.restore();
-      }
-
-      // 6B. Bottom-Right Tidy Info & Goal Dock (replaces plain POIN OTOMATIS + #GAME_ROBLOX boxes!)
-      if (this.config.showDock) {
-        const dx = this.config.showChatZone ? 550 : 24;
-        const dw = this.config.showChatZone ? 506 : W - 48;
-        ctx.save();
-        this._roundRect(ctx, dx, botStartY, dw, panelH, 26);
-        ctx.fillStyle = theme.dockBg;
-        ctx.shadowColor = 'rgba(0, 10, 28, 0.55)';
-        ctx.shadowBlur = 22;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        // Gradient accent border
-        const dRim = ctx.createLinearGradient(dx, botStartY, dx + dw, botStartY + panelH);
-        dRim.addColorStop(0, theme.borderA);
-        dRim.addColorStop(0.5, 'rgba(255,255,255,0.45)');
-        dRim.addColorStop(1, theme.borderB);
-        ctx.lineWidth = 2.6;
-        ctx.strokeStyle = dRim;
-        ctx.stroke();
-
-        // Top gloss highlight inside dock
-        ctx.save();
-        this._roundRect(ctx, dx + 3, botStartY + 3, dw - 6, panelH - 6, 23);
-        ctx.clip();
-        const gloss = ctx.createLinearGradient(0, botStartY, 0, botStartY + 80);
-        gloss.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
-        gloss.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = gloss;
-        ctx.fillRect(dx, botStartY, dw, 80);
-        ctx.restore();
-
-        // Header badge (e.g. ⚡ POIN OTOMATIS)
-        const dTitle = (this.config.dockTitle || '⚡ POIN OTOMATIS').trim().toUpperCase();
-        const headerY = botStartY + 42;
-        if (dTitle) {
-          ctx.font = '900 28px "Segoe UI", system-ui, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const titleGrad = ctx.createLinearGradient(dx, headerY - 16, dx, headerY + 16);
-          titleGrad.addColorStop(0, '#ffffff');
-          titleGrad.addColorStop(1, theme.gold);
-          ctx.fillStyle = titleGrad;
-          ctx.shadowColor = theme.borderA;
-          ctx.shadowBlur = 12;
-          ctx.fillText(dTitle, dx + dw / 2, headerY, dw - 44);
-          ctx.shadowBlur = 0;
-        }
-
-        // Thin glowing divider line
-        const divY = botStartY + 76;
-        const divG = ctx.createLinearGradient(dx + 28, divY, dx + dw - 28, divY);
-        divG.addColorStop(0, 'rgba(255,255,255,0)');
-        divG.addColorStop(0.5, theme.borderA);
-        divG.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.strokeStyle = divG;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(dx + 28, divY);
-        ctx.lineTo(dx + dw - 28, divY);
-        ctx.stroke();
-
-        // Recessed clean widget/goal slot in middle of dock (user drops their Goal Bar right here!)
-        const tagH = 54;
-        const slotY = divY + 20;
-        const slotH = Math.max(76, panelH - (slotY - botStartY) - tagH - 36);
-        this._roundRect(ctx, dx + 22, slotY, dw - 44, slotH, 18);
-        ctx.fillStyle = 'rgba(2, 10, 22, 0.56)';
+        this._roundRect(ctx, cx, botStartY, cw, panelH, 24);
+        ctx.fillStyle = 'rgba(2, 10, 22, 0.48)';
         ctx.fill();
         ctx.lineWidth = 1.6;
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
         ctx.stroke();
 
-        // Bottom sleek neon hashtag pill (replaces plain gray #GAME_ROBLOX)
-        const dTag = (this.config.dockTag || '#GAME_ROBLOX • FISH IT!').trim().toUpperCase();
-        if (dTag) {
-          const pillW = dw - 44;
-          const pillX = dx + 22;
-          const pillY = botStartY + panelH - tagH - 18;
-          this._roundRect(ctx, pillX, pillY, pillW, tagH, 16);
-          ctx.fillStyle = theme.pillBg;
+        const lbl = (this.config.chatLabel || '').trim().toUpperCase();
+        if (lbl) {
+          ctx.font = '800 20px "Segoe UI", system-ui, sans-serif';
+          const tw = ctx.measureText(lbl).width;
+          this._roundRect(ctx, cx + 18, botStartY + 16, tw + 44, 34, 17);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
           ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = theme.pillBorder;
-          ctx.stroke();
-
-          ctx.font = '800 24px "Segoe UI", system-ui, sans-serif';
-          ctx.fillStyle = theme.pillText;
-          ctx.textAlign = 'center';
+          ctx.beginPath();
+          ctx.arc(cx + 35, botStartY + 33, 5, 0, Math.PI * 2);
+          ctx.fillStyle = meta.accent;
+          ctx.fill();
+          ctx.fillStyle = 'rgba(235, 246, 255, 0.85)';
+          ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
-          ctx.fillText(dTag, pillX + pillW / 2, pillY + tagH / 2 + 1, pillW - 28);
+          ctx.fillText(lbl, cx + 48, botStartY + 34);
         }
         ctx.restore();
       }
 
-      // 7. STUDIO-ONLY MOCK TIKTOK LIVE UI OVERLAY (never shown on bg-ocean.html!)
-      if (this.config.previewMock && !this.config.obsMode) {
-        this._drawMockTikTokOverlay(ctx, W, H, frameX, frameY, frameW, frameH, botStartY, panelH);
-      }
-    }
-
-    _drawMockTikTokOverlay(ctx, W, H, frameX, frameY, frameW, frameH, botStartY, panelH) {
-      ctx.save();
-      // Mock TikTok Top Native UI Safe Zone (0..135px)
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-      this._roundRect(ctx, 28, 34, 340, 74, 37);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(65, 71, 26, 0, Math.PI * 2);
-      ctx.fillStyle = '#00e5ff';
-      ctx.fill();
-      ctx.font = '700 22px "Segoe UI", sans-serif';
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('BOBO HU (UI TikTok)', 106, 60);
-      ctx.font = '600 18px "Segoe UI", sans-serif';
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.fillText('Safe Zone Atas', 106, 86);
-
-      // Mock Pop-Out Banner placeholder right above game frame
-      const banH = Math.min(180, Math.max(110, frameY - 132));
-      const banY = frameY - banH - 12;
-      ctx.setLineDash([12, 8]);
-      this._roundRect(ctx, 24, banY, W - 48, banH, 28);
-      ctx.fillStyle = 'rgba(0, 229, 255, 0.12)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.65)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.font = '800 28px "Segoe UI", sans-serif';
-      ctx.fillStyle = '#bffaff';
-      ctx.textAlign = 'center';
-      ctx.fillText('▲ POSISI BANNER OMBAK AIR BOBO HU ▲', W / 2, banY + banH / 2);
-
-      // Mock Roblox Gameplay label inside frame
-      ctx.font = '800 38px "Segoe UI", sans-serif';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
-      ctx.fillText('LAYAR GAME ROBLOX (FISH IT!)', W / 2, frameY + frameH / 2 - 18);
-      ctx.font = '600 24px "Segoe UI", sans-serif';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
-      ctx.fillText('Taruh Game Capture di atas layer Background ini', W / 2, frameY + frameH / 2 + 28);
-
-      // Mock TikTok Live Chat bubbles in bottom-left
-      if (this.config.showChatZone) {
-        const chats = [
-          'user_mabar: Bang gas Secret Shark!! 🔥',
-          'galatama_pro: Keren banget overlaynya!',
-          'fish_hunter: Tap tap layar guys 🎣✨',
-        ];
-        ctx.textAlign = 'left';
-        let cy = botStartY + panelH - 175;
-        for (const msg of chats) {
-          this._roundRect(ctx, 42, cy, 466, 44, 14);
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-          ctx.fill();
-          ctx.font = '600 20px "Segoe UI", sans-serif';
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-          ctx.fillText(msg, 58, cy + 23, 434);
-          cy += 54;
-        }
-      }
-
-      // Mock Goal Bar inside bottom-right Dock slot
       if (this.config.showDock) {
         const dx = this.config.showChatZone ? 550 : 24;
         const dw = this.config.showChatZone ? 506 : W - 48;
-        const slotMidY = botStartY + 96 + Math.max(76, panelH - 186) / 2;
-        this._roundRect(ctx, dx + 44, slotMidY - 26, dw - 88, 52, 14);
-        ctx.fillStyle = 'rgba(20, 140, 235, 0.72)';
+        ctx.save();
+        this._roundRect(ctx, dx, botStartY, dw, panelH, 24);
+        ctx.fillStyle = meta.dockBg;
         ctx.fill();
-        ctx.font = '700 20px "Segoe UI", sans-serif';
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'center';
-        ctx.fillText('Taruh Bar Target / Goal di sini', dx + dw / 2, slotMidY + 1);
+        const dRim = ctx.createLinearGradient(dx, botStartY, dx + dw, botStartY + panelH);
+        dRim.addColorStop(0, meta.borderA);
+        dRim.addColorStop(1, meta.borderB);
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = dRim;
+        ctx.stroke();
+
+        const dTitle = (this.config.dockTitle || '⚡ POIN OTOMATIS').trim().toUpperCase();
+        if (dTitle) {
+          ctx.font = '900 28px "Segoe UI", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = meta.borderA;
+          ctx.shadowBlur = 10;
+          ctx.fillText(dTitle, dx + dw / 2, botStartY + 42, dw - 40);
+          ctx.shadowBlur = 0;
+        }
+
+        const tagH = 52;
+        const dTag = (this.config.dockTag || '#GAME_ROBLOX • FISH IT!').trim().toUpperCase();
+        if (dTag) {
+          const pillX = dx + 22;
+          const pillW = dw - 44;
+          const pillY = botStartY + panelH - tagH - 18;
+          this._roundRect(ctx, pillX, pillY, pillW, tagH, 16);
+          ctx.fillStyle = meta.pillBg;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = meta.pillBorder;
+          ctx.stroke();
+          ctx.font = '800 23px "Segoe UI", system-ui, sans-serif';
+          ctx.fillStyle = meta.pillText;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(dTag, pillX + pillW / 2, pillY + tagH / 2 + 1, pillW - 24);
+        }
+        ctx.restore();
       }
 
-      // Mock TikTok bottom comment/gift bar (1805..1905)
-      this._roundRect(ctx, 28, H - 102, W - 56, 72, 36);
+      // Studio-Only Mock TikTok Live Preview Guide (OFF by default!)
+      if (this.config.previewMock && !this.config.obsMode) {
+        this._drawMockGuide(ctx, W, H, frameX, frameY, frameW, frameH);
+      }
+    }
+
+    _drawMockGuide(ctx, W, H, frameX, frameY, frameW, frameH) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      this._roundRect(ctx, 28, 34, 340, 72, 36);
+      ctx.fill();
+      ctx.font = '700 22px "Segoe UI", sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('👤 BOBO HU (UI TikTok)', 56, 70);
+
+      const banH = Math.min(170, Math.max(106, frameY - 128));
+      const banY = frameY - banH - 12;
+      ctx.setLineDash([10, 8]);
+      this._roundRect(ctx, 24, banY, W - 48, banH, 24);
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.14)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.72)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '800 26px "Segoe UI", sans-serif';
+      ctx.fillStyle = '#d4fcff';
+      ctx.textAlign = 'center';
+      ctx.fillText('▲ POSISI BANNER OMBAK AIR ▲', W / 2, banY + banH / 2);
+
+      this._roundRect(ctx, frameX, frameY, frameW, frameH, 20);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = '800 36px "Segoe UI", sans-serif';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.fillText('LAYAR GAME ROBLOX', W / 2, frameY + frameH / 2);
+
+      // Mock bottom-left chat bubbles
+      const chats = ['user_mabar: Bang gas Secret!! 🔥', 'galatama_pro: BG lautnya keren!!'];
+      let cy = H - 270;
+      ctx.textAlign = 'left';
+      for (const msg of chats) {
+        this._roundRect(ctx, 32, cy, 480, 46, 14);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.46)';
+        ctx.fill();
+        ctx.font = '600 21px "Segoe UI", sans-serif';
+        ctx.fillStyle = '#fff';
+        ctx.fillText(msg, 48, cy + 24);
+        cy += 56;
+      }
+
+      this._roundRect(ctx, 28, H - 102, W - 56, 70, 35);
       ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
       ctx.fill();
       ctx.font = '600 22px "Segoe UI", sans-serif';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
       ctx.textAlign = 'center';
-      ctx.fillText('Safe Zone Bawah (Tombol Komentar & Gift TikTok)', W / 2, H - 65);
+      ctx.fillText('Area Tombol Komentar & Gift TikTok', W / 2, H - 66);
       ctx.restore();
     }
 
@@ -705,7 +540,7 @@
   }
 
   global.BoboHuBgAPI = {
-    BG_THEMES,
+    BG_ARTWORKS,
     DEFAULT_CONFIG,
     parseQueryConfig,
     loadSavedConfig,

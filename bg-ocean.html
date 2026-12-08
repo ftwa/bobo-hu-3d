@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BOBO HU — Deep Ocean 9:16 Background (TikTok LIVE Studio)</title>
+  <title>BOBO HU — 3D CGI Underwater 9:16 Background (TikTok LIVE Studio)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body, #stage {
@@ -18,6 +18,7 @@
 <body>
   <div id="stage"></div>
 
+  <script src="./bg-data.js"></script>
   <script src="./bg-engine.js"></script>
   <script>
     (function () {
@@ -29,7 +30,7 @@
       window.__boboBg = bg;
 
       window.addEventListener('storage', function (ev) {
-        if (ev.key === 'bobo_hu_bg_v1' && !hasQuery) {
+        if (ev.key === 'bobo_hu_bg_v2' && !hasQuery) {
           bg.updateConfig(Object.assign({}, api.DEFAULT_CONFIG, api.loadSavedConfig(), { obsMode: true, previewMock: false }));
         }
       });

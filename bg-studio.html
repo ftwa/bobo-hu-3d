@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BOBO HU — Studio Background 9:16 Laut Gelap (TikTok Live)</title>
+  <title>BOBO HU — Wallpaper 3D CGI 9:16 Studio (Fish It!)</title>
   <style>
     :root {
       --aqua: #00e5ff;
@@ -95,9 +95,27 @@
       color: var(--aqua); display: flex; justify-content: space-between; align-items: center;
     }
 
-    .btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .art-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .art-card {
+      border-radius: 14px; overflow: hidden; cursor: pointer;
+      border: 2px solid rgba(255, 255, 255, 0.12); background: rgba(4, 10, 22, 0.7);
+      display: flex; flex-direction: column; transition: all 0.16s ease; padding: 0; text-align: left;
+      color: #fff;
+    }
+    .art-card:hover { border-color: rgba(0, 229, 255, 0.6); transform: translateY(-2px); }
+    .art-card.active {
+      border-color: var(--gold);
+      box-shadow: 0 8px 22px rgba(255, 210, 76, 0.24);
+    }
+    .art-thumb {
+      width: 100%; height: 118px; object-fit: cover; display: block;
+    }
+    .art-meta { padding: 7px 8px; display: flex; flex-direction: column; gap: 2px; }
+    .art-name { font-size: 11.5px; font-weight: 800; }
+    .art-desc { font-size: 9.5px; color: var(--muted); line-height: 1.25; }
+
     .chip {
-      padding: 8px 8px; border-radius: 11px; border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 8px 12px; border-radius: 11px; border: 1px solid rgba(255, 255, 255, 0.12);
       background: rgba(255, 255, 255, 0.04); color: #dce8fa; font-size: 11.5px; font-weight: 700;
       cursor: pointer; transition: all 0.15s ease; text-align: center;
     }
@@ -130,6 +148,7 @@
       display: flex; align-items: center; justify-content: center; gap: 7px;
     }
     .btn-obs { background: linear-gradient(135deg, #00e5ff, #0095ff); color: #041320; }
+    .btn-gold { background: linear-gradient(135deg, #ffd24c, #ff9900); color: #1d1000; }
     .btn-secondary { background: rgba(255, 255, 255, 0.08); color: #f0f6ff; border: 1px solid rgba(255, 255, 255, 0.16); }
     .hint { font-size: 11px; line-height: 1.48; color: var(--muted); }
 
@@ -147,96 +166,94 @@
 
   <div class="top-bar">
     <span class="live-dot"></span>
-    <span class="brand-title">BOBO HU • BG 9:16 LAUT GELAP</span>
+    <span class="brand-title">BOBO HU • WALLPAPER 3D CGI 9:16</span>
     <a class="nav-link" href="./banner-studio.html">🌊 Banner</a>
     <a class="nav-link" href="./index.html">🦈 Badge 3D</a>
   </div>
 
   <div class="quick-bar">
-    <button id="mockBtn" class="chip active" style="border-radius:999px;padding:7px 14px;">📱 Simulasi UI TikTok Live: ON</button>
+    <button id="mockBtn" class="chip" style="border-radius:999px;padding:7px 14px;">📱 Cek Posisi UI TikTok: OFF</button>
   </div>
 
   <button id="togglePanelBtn" class="toggle-panel-btn">✨ Panel (H)</button>
 
   <aside id="panel" class="panel">
-    <!-- 1. Tema Warna -->
+    <!-- 1. Pilih Gambar Wallpaper 3D CGI -->
     <div class="section">
       <div class="section-title">
-        <span>Tema Background Laut</span>
-        <span style="color:var(--gold)">Samakan Banner</span>
+        <span>Gambar Wallpaper 3D CGI</span>
+        <span style="color:var(--gold)">9:16 HD</span>
       </div>
-      <div class="btn-grid" id="themeGroup">
-        <button class="chip active" data-theme="ocean">🌊 Ocean Gold</button>
-        <button class="chip" data-theme="tiktok">🎵 TikTok Neon</button>
-        <button class="chip" data-theme="sultan">👑 Gold Sultan</button>
-        <button class="chip" data-theme="forgotten">🌌 Forgotten</button>
-      </div>
+      <div id="artGrid" class="art-grid"></div>
     </div>
 
-    <!-- 2. Bingkai Layar Game Roblox -->
+    <!-- 2. Efek Hidup di Atas Gambar -->
     <div class="section">
-      <div class="section-title"><span>Bingkai Game Roblox</span></div>
-      <label class="toggle-row"><span>Tampilkan Bingkai Neon Game</span><input type="checkbox" id="frameCheck" checked /></label>
+      <div class="section-title"><span>Animasi Hidup di Atas Gambar</span></div>
+      <label class="toggle-row"><span>Gerak Air Halus (Parallax)</span><input type="checkbox" id="motionCheck" checked /></label>
+      <label class="toggle-row"><span>Gelembung & Kilau Bawah Laut</span><input type="checkbox" id="bubblesCheck" checked /></label>
+      <label class="toggle-row"><span>Pantulan Cahaya Permukaan</span><input type="checkbox" id="shimmerCheck" checked /></label>
       <div class="field">
-        <div class="field-header"><span>Posisi Atas Game (Bawah Banner)</span><span class="field-val" id="gameTopVal">18%</span></div>
-        <input type="range" id="gameTopRange" min="12" max="28" step="0.5" value="18" />
+        <div class="field-header"><span>Gelapkan Sedikit (Biar Chat Tajam)</span><span class="field-val" id="dimVal">0%</span></div>
+        <input type="range" id="dimRange" min="0" max="0.45" step="0.05" value="0" />
       </div>
       <div class="field">
-        <div class="field-header"><span>Tinggi Layar Game</span><span class="field-val" id="gameHVal">50%</span></div>
-        <input type="range" id="gameHRange" min="38" max="60" step="0.5" value="50" />
-      </div>
-    </div>
-
-    <!-- 3. Zona Bawah (Chat Kiri & Dock Poin Kanan) -->
-    <div class="section">
-      <div class="section-title"><span>Area Bawah (Anti Kosong)</span></div>
-      <label class="toggle-row"><span>Zona Chat Kiri Bawah</span><input type="checkbox" id="chatCheck" checked /></label>
-      <div class="field">
-        <div class="field-header"><span>Label Chat Kiri (kosongkan jika polos)</span></div>
-        <input type="text" id="chatLabelInput" value="LIVE CHAT" maxlength="24" />
-      </div>
-      <label class="toggle-row"><span>Card Kanan Bawah (Poin & Tag)</span><input type="checkbox" id="dockCheck" checked /></label>
-      <div class="field">
-        <div class="field-header"><span>Judul Card Kanan Bawah</span></div>
-        <input type="text" id="dockTitleInput" value="⚡ POIN OTOMATIS" maxlength="32" />
-      </div>
-      <div class="field">
-        <div class="field-header"><span>Tag / Hashtag Bawah</span></div>
-        <input type="text" id="dockTagInput" value="#GAME_ROBLOX • FISH IT!" maxlength="36" />
-      </div>
-    </div>
-
-    <!-- 4. Efek Laut -->
-    <div class="section">
-      <div class="section-title"><span>Animasi Laut Gelap</span></div>
-      <label class="toggle-row"><span>Gelembung & Kilau Halus</span><input type="checkbox" id="bubblesCheck" checked /></label>
-      <label class="toggle-row"><span>Sinar Cahaya Bawah Laut</span><input type="checkbox" id="raysCheck" checked /></label>
-      <div class="field">
-        <div class="field-header"><span>Kecepatan Ombak & Gelembung</span><span class="field-val" id="speedVal">1.00x</span></div>
+        <div class="field-header"><span>Kecepatan Animasi</span><span class="field-val" id="speedVal">1.00x</span></div>
         <input type="range" id="speedRange" min="0.4" max="2.0" step="0.05" value="1.0" />
       </div>
     </div>
 
-    <!-- 5. Pasang ke TikTok LIVE Studio -->
+    <!-- 3. Pasang ke TikTok LIVE Studio -->
     <div class="section">
       <div class="section-title"><span>Pasang di TikTok LIVE Studio</span></div>
-      <button id="copyUrlBtn" class="action-btn btn-obs">📋 Salin Link BG 9:16 (1080×1920)</button>
-      <button id="openCleanBtn" class="action-btn btn-secondary">Buka Versi Bersih (Tanpa Simulasi)</button>
+      <button id="copyUrlBtn" class="action-btn btn-obs">📋 Salin Link Wallpaper Hidup (1080×1920)</button>
+      <button id="downloadImgBtn" class="action-btn btn-gold">⬇️ Download Gambar Wallpaper PNG (1080×1920)</button>
+      <button id="openCleanBtn" class="action-btn btn-secondary">Buka Versi Bersih Fullscreen</button>
       <div class="hint">
-        Di <b>TikTok LIVE Studio</b> → <b>+ Add Source</b> → <b>Link</b> → Paste link hasil salin → Ukuran <b>Width 1080 × Height 1920</b> → Tarik layer-nya ke <b>PALING BAWAH</b> (di belakang Roblox & Banner)!
+        Bisa pakai <b>Link</b> (ada animasi gelembung & gerak air hidup) atau <b>Download Gambar PNG</b> lalu masukkan lewat <b>+ Add Source → Image</b>. Taruh di layer <b>PALING BAWAH</b>!
+      </div>
+    </div>
+
+    <!-- 4. Elemen Opsional (OFF secara default biar gambar 3D bersih!) -->
+    <div class="section">
+      <div class="section-title">
+        <span>Elemen Tambahan</span>
+        <span style="color:var(--muted)">Opsional</span>
+      </div>
+      <label class="toggle-row"><span>Bingkai Neon Layar Game</span><input type="checkbox" id="frameCheck" /></label>
+      <label class="toggle-row"><span>Kotak Gelap Chat Kiri Bawah</span><input type="checkbox" id="chatCheck" /></label>
+      <label class="toggle-row"><span>Card Poin Otomatis Kanan Bawah</span><input type="checkbox" id="dockCheck" /></label>
+      <div id="extraFields" style="display:none;flex-direction:column;gap:8px;margin-top:4px;">
+        <div class="field">
+          <div class="field-header"><span>Posisi Atas Game</span><span class="field-val" id="gameTopVal">18%</span></div>
+          <input type="range" id="gameTopRange" min="12" max="28" step="0.5" value="18" />
+        </div>
+        <div class="field">
+          <div class="field-header"><span>Tinggi Game</span><span class="field-val" id="gameHVal">50%</span></div>
+          <input type="range" id="gameHRange" min="38" max="60" step="0.5" value="50" />
+        </div>
+        <div class="field">
+          <div class="field-header"><span>Judul Card Kanan</span></div>
+          <input type="text" id="dockTitleInput" value="⚡ POIN OTOMATIS" maxlength="32" />
+        </div>
+        <div class="field">
+          <div class="field-header"><span>Tag Bawah</span></div>
+          <input type="text" id="dockTagInput" value="#GAME_ROBLOX • FISH IT!" maxlength="36" />
+        </div>
       </div>
     </div>
   </aside>
 
   <div id="toast" class="toast"></div>
 
+  <script src="./bg-data.js"></script>
   <script src="./bg-engine.js"></script>
   <script>
     (function () {
       const api = window.BoboHuBgAPI;
       const saved = api.loadSavedConfig();
       const query = api.parseQueryConfig();
-      const state = Object.assign({}, api.DEFAULT_CONFIG, saved, query, { obsMode: false, previewMock: true });
+      const state = Object.assign({}, api.DEFAULT_CONFIG, saved, query, { obsMode: false, previewMock: false });
 
       const bg = new api.BoboHuOceanBg(document.getElementById('stage'), state);
       window.__boboBg = bg;
@@ -247,28 +264,83 @@
         toastEl.textContent = msg;
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
+      }
+
+      function syncExtraVisibility() {
+        const anyOn = state.showFrame || state.showChatZone || state.showDock;
+        document.getElementById('extraFields').style.display = anyOn ? 'flex' : 'none';
       }
 
       function apply(partial) {
         Object.assign(state, partial);
         bg.updateConfig(state);
         api.saveConfig(state);
+        syncExtraVisibility();
       }
 
-      // Hydrate UI controls
-      document.querySelectorAll('#themeGroup .chip').forEach((b) => {
-        b.classList.toggle('active', b.dataset.theme === state.theme);
-        b.addEventListener('click', () => {
-          document.querySelectorAll('#themeGroup .chip').forEach((x) => x.classList.remove('active'));
-          b.classList.add('active');
-          apply({ theme: b.dataset.theme });
+      // Render 2 Visual 3D CGI Wallpaper Cards
+      const artGrid = document.getElementById('artGrid');
+      const dataMap = window.BOBO_BG_DATA || {};
+      Object.values(api.BG_ARTWORKS).forEach((art) => {
+        const card = document.createElement('button');
+        card.className = 'art-card' + (state.art === art.id ? ' active' : '');
+        card.dataset.art = art.id;
+        card.innerHTML =
+          `<img class="art-thumb" src="${dataMap[art.id] || art.fallback}" alt="${art.name}" />` +
+          `<div class="art-meta"><div class="art-name">${art.name}</div><div class="art-desc">${art.desc}</div></div>`;
+        card.addEventListener('click', () => {
+          document.querySelectorAll('.art-card').forEach((c) => c.classList.remove('active'));
+          card.classList.add('active');
+          apply({ art: art.id });
+          showToast('🌊 Wallpaper: ' + art.name);
         });
+        artGrid.appendChild(card);
+      });
+
+      const motionCheck = document.getElementById('motionCheck');
+      motionCheck.checked = !!state.showMotion;
+      motionCheck.addEventListener('change', () => apply({ showMotion: motionCheck.checked }));
+
+      const bubblesCheck = document.getElementById('bubblesCheck');
+      bubblesCheck.checked = !!state.showBubbles;
+      bubblesCheck.addEventListener('change', () => apply({ showBubbles: bubblesCheck.checked }));
+
+      const shimmerCheck = document.getElementById('shimmerCheck');
+      shimmerCheck.checked = !!state.showShimmer;
+      shimmerCheck.addEventListener('change', () => apply({ showShimmer: shimmerCheck.checked }));
+
+      const dimRange = document.getElementById('dimRange');
+      const dimVal = document.getElementById('dimVal');
+      dimRange.value = state.dim || 0;
+      dimVal.textContent = Math.round((state.dim || 0) * 100) + '%';
+      dimRange.addEventListener('input', () => {
+        const v = parseFloat(dimRange.value);
+        dimVal.textContent = Math.round(v * 100) + '%';
+        apply({ dim: v });
+      });
+
+      const speedRange = document.getElementById('speedRange');
+      const speedVal = document.getElementById('speedVal');
+      speedRange.value = state.speed || 1.0;
+      speedVal.textContent = Number(state.speed || 1.0).toFixed(2) + 'x';
+      speedRange.addEventListener('input', () => {
+        const v = parseFloat(speedRange.value);
+        speedVal.textContent = v.toFixed(2) + 'x';
+        apply({ speed: v });
       });
 
       const frameCheck = document.getElementById('frameCheck');
       frameCheck.checked = !!state.showFrame;
       frameCheck.addEventListener('change', () => apply({ showFrame: frameCheck.checked }));
+
+      const chatCheck = document.getElementById('chatCheck');
+      chatCheck.checked = !!state.showChatZone;
+      chatCheck.addEventListener('change', () => apply({ showChatZone: chatCheck.checked }));
+
+      const dockCheck = document.getElementById('dockCheck');
+      dockCheck.checked = !!state.showDock;
+      dockCheck.addEventListener('change', () => apply({ showDock: dockCheck.checked }));
 
       const gameTopRange = document.getElementById('gameTopRange');
       const gameTopVal = document.getElementById('gameTopVal');
@@ -290,18 +362,6 @@
         apply({ gameHeight: v });
       });
 
-      const chatCheck = document.getElementById('chatCheck');
-      chatCheck.checked = !!state.showChatZone;
-      chatCheck.addEventListener('change', () => apply({ showChatZone: chatCheck.checked }));
-
-      const chatLabelInput = document.getElementById('chatLabelInput');
-      chatLabelInput.value = state.chatLabel != null ? state.chatLabel : 'LIVE CHAT';
-      chatLabelInput.addEventListener('input', () => apply({ chatLabel: chatLabelInput.value }));
-
-      const dockCheck = document.getElementById('dockCheck');
-      dockCheck.checked = !!state.showDock;
-      dockCheck.addEventListener('change', () => apply({ showDock: dockCheck.checked }));
-
       const dockTitleInput = document.getElementById('dockTitleInput');
       dockTitleInput.value = state.dockTitle || '⚡ POIN OTOMATIS';
       dockTitleInput.addEventListener('input', () => apply({ dockTitle: dockTitleInput.value }));
@@ -310,30 +370,14 @@
       dockTagInput.value = state.dockTag || '#GAME_ROBLOX • FISH IT!';
       dockTagInput.addEventListener('input', () => apply({ dockTag: dockTagInput.value }));
 
-      const bubblesCheck = document.getElementById('bubblesCheck');
-      bubblesCheck.checked = !!state.showBubbles;
-      bubblesCheck.addEventListener('change', () => apply({ showBubbles: bubblesCheck.checked }));
-
-      const raysCheck = document.getElementById('raysCheck');
-      raysCheck.checked = !!state.showRays;
-      raysCheck.addEventListener('change', () => apply({ showRays: raysCheck.checked }));
-
-      const speedRange = document.getElementById('speedRange');
-      const speedVal = document.getElementById('speedVal');
-      speedRange.value = state.speed;
-      speedVal.textContent = Number(state.speed).toFixed(2) + 'x';
-      speedRange.addEventListener('input', () => {
-        const v = parseFloat(speedRange.value);
-        speedVal.textContent = v.toFixed(2) + 'x';
-        apply({ speed: v });
-      });
+      syncExtraVisibility();
 
       const mockBtn = document.getElementById('mockBtn');
       mockBtn.addEventListener('click', () => {
         state.previewMock = !state.previewMock;
         bg.updateConfig({ previewMock: state.previewMock });
         mockBtn.classList.toggle('active', state.previewMock);
-        mockBtn.textContent = state.previewMock ? '📱 Simulasi UI TikTok Live: ON' : '📱 Simulasi UI TikTok Live: OFF';
+        mockBtn.textContent = state.previewMock ? '📱 Cek Posisi UI TikTok: ON' : '📱 Cek Posisi UI TikTok: OFF';
       });
 
       document.getElementById('togglePanelBtn').addEventListener('click', () => {
@@ -348,11 +392,19 @@
         const url = api.buildShareUrl(state, 'bg-ocean.html');
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(url).then(
-            () => showToast('📋 Link Background 9:16 disalin! Paste di TikTok LIVE Studio.'),
-            () => prompt('Salin link Background 9:16:', url)
+            () => showToast('📋 Link Wallpaper 3D disalin! Paste di TikTok LIVE Studio.'),
+            () => prompt('Salin link Wallpaper 3D:', url)
           );
         } else {
-          prompt('Salin link Background 9:16:', url);
+          prompt('Salin link Wallpaper 3D:', url);
+        }
+      });
+
+      document.getElementById('downloadImgBtn').addEventListener('click', () => {
+        if (bg.downloadImage()) {
+          showToast('⬇️ Gambar Wallpaper 1080×1920 tersimpan!');
+        } else {
+          showToast('Tunggu gambar selesai dimuat...');
         }
       });
 
