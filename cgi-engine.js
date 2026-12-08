@@ -212,6 +212,7 @@
       col += vec3(1.0, 0.95, 0.78) * uBurst * 0.25;
 
       gl_FragColor = vec4(col, tex.a);
+      #include <encodings_fragment>
     }
   `;
 
@@ -298,6 +299,7 @@
       }
 
       gl_FragColor = vec4(col, tex.a);
+      #include <encodings_fragment>
     }
   `;
 
@@ -831,7 +833,7 @@
       this.renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: true,
-        premultipliedAlpha: true,
+        premultipliedAlpha: false,
         preserveDrawingBuffer: true,
         powerPreference: 'high-performance',
       });
