@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOBO HU — Combo 9:16 MP4 Loop Generator (Banner + Ocean 3D)</title>
+  <style>
+    :root {
+      --aqua: #00e5ff;
+      --gold: #ffd24c;
+      --bg-panel: rgba(9, 16, 30, 0.90);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f5f9ff;
+      --muted: #9eb3d1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 34% 45%, #0d233d 0%, #061020 62%, #030710 100%);
+      user-select: none;
+    }
+    #phoneWrap {
+      position: fixed; top: 62px; bottom: 24px;
+      left: calc((100% - 376px) / 2); transform: translateX(-50%);
+      aspect-ratio: 9 / 16; max-width: calc(100% - 410px);
+      border-radius: 26px; overflow: hidden;
+      border: 2px solid rgba(0, 229, 255, 0.45);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+      background: #031126;
+    }
+    #comboCanvas { width: 100%; height: 100%; display: block; object-fit: contain; }
+
+    .top-bar {
+      position: fixed; top: 12px; left: 16px; z-index: 10;
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 14px; border-radius: 999px;
+      background: var(--bg-panel); border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+    }
+    .live-dot { width: 9px; height: 9px; border-radius: 50%; background: #ff3b6b; box-shadow: 0 0 10px #ff3b6b; }
+    .brand-title { font-weight: 800; font-size: 12.5px; letter-spacing: 0.04em; }
+    .nav-link {
+      font-size: 11px; font-weight: 700; color: #e8f4ff; text-decoration: none;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .panel {
+      position: fixed; top: 14px; right: 16px; bottom: 14px; width: 352px; z-index: 12;
+      display: flex; flex-direction: column; gap: 11px; padding: 14px;
+      border-radius: 20px; background: var(--bg-panel); border: 1px solid var(--border);
+      backdrop-filter: blur(22px); overflow-y: auto;
+    }
+    .section {
+      background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 15px; padding: 11px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .section-title {
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--aqua); display: flex; justify-content: space-between;
+    }
+    .btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .chip {
+      padding: 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04); color: #dce8fa; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; text-align: center;
+    }
+    .chip.active {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.25), rgba(255, 210, 76, 0.22));
+      border-color: var(--aqua); color: #fff;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field-header { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+    .field-val { color: var(--gold); font-weight: 700; }
+    input[type="text"] {
+      width: 100%; padding: 8px 10px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(4, 10, 22, 0.65);
+      color: #fff; font-size: 12px; font-weight: 600; outline: none;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--aqua); cursor: pointer; }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #dbe7fa; cursor: pointer;
+    }
+    .toggle-row input { width: 17px; height: 17px; accent-color: var(--aqua); }
+    .action-btn {
+      width: 100%; padding: 12px; border-radius: 12px; border: none;
+      font-size: 13px; font-weight: 800; cursor: pointer; color: #fff;
+      background: linear-gradient(135deg, #ff3b6b, #ff8a00);
+      box-shadow: 0 8px 22px rgba(255, 59, 107, 0.34);
+    }
+    .action-btn:disabled { opacity: 0.7; cursor: wait; }
+    .hint { font-size: 11px; line-height: 1.48; color: var(--muted); }
+    .toast {
+      position: fixed; bottom: 20px; left: calc((100% - 376px) / 2); transform: translateX(-50%) translateY(16px);
+      z-index: 30; padding: 9px 18px; border-radius: 999px;
+      background: rgba(10, 18, 34, 0.94); border: 1px solid var(--aqua);
+      color: #fff; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transition: all 0.25s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div id="phoneWrap"><canvas id="comboCanvas" width="1080" height="1920"></canvas></div>
+
+  <div class="top-bar">
+    <span class="live-dot"></span>
+    <span class="brand-title">BOBO HU • COMBO MP4 9:16 (PALING ENTENG!)</span>
+    <a class="nav-link" href="./banner-studio.html">🌊 Banner</a>
+    <a class="nav-link" href="./bg-studio.html">🌌 BG 3D</a>
+  </div>
+
+  <aside class="panel">
+    <div class="section">
+      <div class="section-title"><span>1. Wallpaper Laut 3D</span><span style="color:var(--gold)">9:16</span></div>
+      <div class="btn-grid" id="artGroup">
+        <button class="chip active" data-art="ocean-reef">🌊 Ocean Coral Reef</button>
+        <button class="chip" data-art="forgotten-abyss">🌌 Forgotten Abyss</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span>2. Paket Ikan & Tema Banner</span></div>
+      <div class="btn-grid" id="packGroup">
+        <button class="chip active" data-pack="secret-sharks">🦈 Secret Sharks</button>
+        <button class="chip" data-pack="secret-boss">👑 Secret Boss</button>
+        <button class="chip" data-pack="forgotten-dewa">🌌 Forgotten Hydra</button>
+        <button class="chip" data-pack="forgotten-celestial">🐉 Celestial Dragon</button>
+      </div>
+      <div class="btn-grid" id="themeGroup">
+        <button class="chip active" data-theme="ocean">🌊 Ocean Gold</button>
+        <button class="chip" data-theme="tiktok">🎵 TikTok Neon</button>
+        <button class="chip" data-theme="sultan">👑 Gold Sultan</button>
+        <button class="chip" data-theme="forgotten">🌌 Forgotten</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span>3. Teks & Posisi Banner</span></div>
+      <div class="field">
+        <div class="field-header"><span>Judul Utama</span></div>
+        <input type="text" id="titleInput" value="BOBO HU" maxlength="20" />
+      </div>
+      <div class="field">
+        <div class="field-header"><span>Tag Samping</span></div>
+        <input type="text" id="tagInput" value="MAP FISH IT" maxlength="24" />
+      </div>
+      <div class="field">
+        <div class="field-header"><span>Running Text Bawah</span></div>
+        <input type="text" id="subInput" value="LIVE FISH IT! • TAP TAP LAYAR • FOLLOW & SHARE ♥ • 🎣" maxlength="120" />
+      </div>
+      <div class="field">
+        <div class="field-header"><span>Posisi Atas Banner (Safe Zone TikTok)</span><span class="field-val" id="bannerYVal">54px</span></div>
+        <input type="range" id="bannerYRange" min="16" max="150" step="2" value="54" />
+      </div>
+      <label class="toggle-row"><span>Tampilkan Badge Merah LIVE</span><input type="checkbox" id="liveCheck" /></label>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span>4. Export 1 File Video Loop</span><span style="color:var(--gold)">Seamless 10s</span></div>
+      <button id="exportBtn" class="action-btn">🎬 Download Video Combo MP4 (10 Detik Loop)</button>
+      <div class="hint">
+        Di <b>TikTok LIVE Studio</b> cukup tambah <b>1 source Video</b> saja → pilih file `.mp4` ini → <b>centang Loop</b> → <b>Fit to Screen</b> → taruh layer <b>PALING BAWAH</b>, lalu taruh Game Capture Roblox di tengahnya! 0 Link, super enteng!
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="./cgi-data.js"></script>
+  <script src="./fishit-data.js"></script>
+  <script src="./bg-data.js"></script>
+  <script>
+    (function () {
+      const W = 1080;
+      const H = 1920;
+      const BANNER_W = 1480;
+      const BANNER_H = 380;
+      const LOOP_SEC = 10.0; // Exact seamless loop for BOTH wallpaper & running text!
+
+      const FISHIT_PACKS = {
+        'secret-sharks': { glow: '#00e5ff', fishes: ['Frostborn Shark', 'Ghost Shark', 'Gladiator Shark', 'Monster Shark'] },
+        'secret-boss': { glow: '#ff4f7a', fishes: ['Orca', 'ElRetro Gran Maja', '1x1x1x1 Shark', 'Bonemaw Tyrant'] },
+        'forgotten-dewa': { glow: '#ffd24c', fishes: ['OVERLORD HYDRA', 'Thunderzilla', 'Ragnarex', 'Frostbite Leviathan'] },
+        'forgotten-celestial': { glow: '#c77dff', fishes: ['Megalofriend', 'Dark Megalofriend', 'Seraphyrion', 'Cerulean Dragon'] },
+      };
+
+      const BANNER_THEMES = {
+        ocean: {
+          barStart: '#061a38', barMid: '#0d3f75', barEnd: '#072248',
+          waveA: 'rgba(0, 229, 255, 0.34)', waveB: 'rgba(255, 210, 76, 0.20)',
+          borderA: '#00e5ff', borderB: '#ffd24c',
+          glowA: 'rgba(0, 229, 255, 0.45)', glowB: 'rgba(255, 210, 76, 0.38)',
+          tagBg: 'rgba(0, 229, 255, 0.24)', tagBorder: '#3ef2ff', tagColor: '#e4fcff',
+        },
+        tiktok: {
+          barStart: '#0c0c1e', barMid: '#181336', barEnd: '#0b182c',
+          waveA: 'rgba(37, 244, 238, 0.32)', waveB: 'rgba(254, 44, 85, 0.26)',
+          borderA: '#25f4ee', borderB: '#fe2c55',
+          glowA: 'rgba(37, 244, 238, 0.42)', glowB: 'rgba(254, 44, 85, 0.42)',
+          tagBg: 'rgba(254, 44, 85, 0.25)', tagBorder: '#fe2c55', tagColor: '#ffd4de',
+        },
+        sultan: {
+          barStart: '#181004', barMid: '#3d2807', barEnd: '#10242c',
+          waveA: 'rgba(255, 210, 76, 0.34)', waveB: 'rgba(0, 229, 255, 0.24)',
+          borderA: '#ffd24c', borderB: '#3ef2eb',
+          glowA: 'rgba(255, 210, 76, 0.45)', glowB: 'rgba(62, 242, 235, 0.38)',
+          tagBg: 'rgba(255, 210, 76, 0.24)', tagBorder: '#ffd24c', tagColor: '#fff3c4',
+        },
+        forgotten: {
+          barStart: '#120826', barMid: '#2a1154', barEnd: '#0a1c3b',
+          waveA: 'rgba(199, 125, 255, 0.36)', waveB: 'rgba(0, 229, 255, 0.26)',
+          borderA: '#c77dff', borderB: '#00e5ff',
+          glowA: 'rgba(199, 125, 255, 0.48)', glowB: 'rgba(0, 229, 255, 0.42)',
+          tagBg: 'rgba(199, 125, 255, 0.24)', tagBorder: '#c77dff', tagColor: '#f0dcff',
+        },
+      };
+
+      const BG_META = {
+        'ocean-reef': { topGlow: 'rgba(90, 240, 255, 0.16)', sparkA: '#ffd24c', sparkB: '#5ef6ff' },
+        'forgotten-abyss': { topGlow: 'rgba(186, 125, 255, 0.17)', sparkA: '#c77dff', sparkB: '#3ef2ff' },
+      };
+
+      const state = {
+        art: 'ocean-reef',
+        fishPack: 'secret-sharks',
+        theme: 'ocean',
+        title: 'BOBO HU',
+        tag: 'MAP FISH IT',
+        subtitle: 'LIVE FISH IT! • TAP TAP LAYAR • FOLLOW & SHARE ♥ • 🎣',
+        bannerY: 54, // leaves safe top headroom & sits right above Roblox window!
+        showLiveBadge: false,
+      };
+
+      // Preload all images cleanly
+      const bgImgs = {};
+      const bgData = window.BOBO_BG_DATA || {};
+      Object.keys(BG_META).forEach((k) => {
+        const im = new Image();
+        im.onload = () => { bgImgs[k] = im; };
+        im.src = bgData[k] || `./assets/bg-${k}.jpg`;
+      });
+
+      let avatarImg = null;
+      {
+        const av = new Image();
+        av.onload = () => { avatarImg = av; };
+        av.src = (window.BOBO_CGI_DATA && window.BOBO_CGI_DATA['bobo-hu-roblox']) || './assets/bobo-hu-roblox.png';
+      }
+
+      const fishImgs = {};
+      const fishData = window.BOBO_FISHIT_DATA || {};
+      Object.keys(fishData).forEach((name) => {
+        const im = new Image();
+        im.onload = () => { fishImgs[name] = im; };
+        im.src = fishData[name];
+      });
+
+      // Deterministic seamless-loop particles for Background
+      const bgBubbles = [];
+      for (let i = 0; i < 36; i++) {
+        bgBubbles.push({
+          x: (i * 0.6180339887 + 0.07) % 1,
+          y0: (i * 0.293 + 0.11) % 1,
+          r: 4 + (i % 7) * 1.9,
+          cycles: i % 3 === 0 ? 2 : 1,
+          swayCycles: i % 2 === 0 ? 2 : 1,
+          phase: (i * 1.37) % (Math.PI * 2),
+          alpha: 0.24 + (i % 5) * 0.10,
+        });
+      }
+      const bgSparks = [];
+      for (let i = 0; i < 30; i++) {
+        bgSparks.push({
+          x: (i * 0.3819660113 + 0.13) % 1,
+          y0: (i * 0.417 + 0.05) % 1,
+          sz: 3.5 + (i % 5) * 1.4,
+          cycles: 1,
+          twinkleCycles: i % 2 === 0 ? 3 : 2,
+          phase: (i * 1.91) % (Math.PI * 2),
+          alt: i % 2 === 0,
+        });
+      }
+
+      // Deterministic seamless-loop particles for Banner interior
+      const banBubbles = [];
+      for (let i = 0; i < 24; i++) {
+        banBubbles.push({
+          x: (i * 0.618033 + 0.05) % 1,
+          y0: (i * 0.371 + 0.12) % 1,
+          r: 4 + (i % 6) * 1.6,
+          cycles: i % 2 === 0 ? 2 : 1,
+          phase: (i * 1.7) % (Math.PI * 2),
+          alpha: 0.35 + (i % 4) * 0.12,
+        });
+      }
+      const banSparks = [];
+      for (let i = 0; i < 20; i++) {
+        banSparks.push({
+          x: 0.06 + ((i * 0.471 + 0.03) % 0.88),
+          y: 0.12 + ((i * 0.319 + 0.08) % 0.72),
+          sz: 6 + (i % 5) * 2.1,
+          twinkleCycles: i % 2 === 0 ? 4 : 3,
+          phase: (i * 1.53) % (Math.PI * 2),
+          gold: i % 2 === 0,
+        });
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.lineTo(x + w - rr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+        ctx.lineTo(x + w, y + h - rr);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+        ctx.lineTo(x + rr, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+        ctx.lineTo(x, y + rr);
+        ctx.quadraticCurveTo(x, y, x + rr, y);
+        ctx.closePath();
+      }
+
+      function drawBubble(ctx, cx, cy, r, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+        g.addColorStop(0, 'rgba(255,255,255,0.48)');
+        g.addColorStop(0.65, 'rgba(130,245,255,0.16)');
+        g.addColorStop(0.95, 'rgba(185,252,255,0.78)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.beginPath();
+        ctx.arc(cx - r * 0.32, cy - r * 0.32, r * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawStar(ctx, cx, cy, sz, col, alpha) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = col;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - sz);
+        ctx.quadraticCurveTo(cx + sz * 0.18, cy - sz * 0.18, cx + sz, cy);
+        ctx.quadraticCurveTo(cx + sz * 0.18, cy + sz * 0.18, cx, cy + sz);
+        ctx.quadraticCurveTo(cx - sz * 0.18, cy + sz * 0.18, cx - sz, cy);
+        ctx.quadraticCurveTo(cx - sz * 0.18, cy - sz * 0.18, cx, cy - sz);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Offscreen high-res banner canvas (1480x380) composited cleanly onto 1080x1920!
+      const banCanvas = document.createElement('canvas');
+      banCanvas.width = BANNER_W;
+      banCanvas.height = BANNER_H;
+      const bctx = banCanvas.getContext('2d');
+
+      function renderBannerSeamless(u) {
+        const theta = u * Math.PI * 2;
+        const BW = BANNER_W;
+        const BH = BANNER_H;
+        const theme = BANNER_THEMES[state.theme] || BANNER_THEMES.ocean;
+        const pack = FISHIT_PACKS[state.fishPack] || FISHIT_PACKS['secret-sharks'];
+
+        bctx.clearRect(0, 0, BW, BH);
+
+        const barX = 36;
+        const barW = BW - barX * 2;
+        const barH = 198;
+        const barY = BH - barH - 20;
+        const barR = 54;
+
+        // Soft Backlight Aura Glow
+        bctx.save();
+        const glowL = bctx.createRadialGradient(barX + 140, barY + 60, 10, barX + 140, barY + 60, 210);
+        glowL.addColorStop(0, theme.glowA);
+        glowL.addColorStop(1, 'rgba(0,0,0,0)');
+        bctx.fillStyle = glowL;
+        bctx.fillRect(0, 0, BW * 0.42, BH);
+
+        const glowR = bctx.createRadialGradient(barX + barW - 140, barY + 65, 10, barX + barW - 140, barY + 65, 220);
+        glowR.addColorStop(0, theme.glowB);
+        glowR.addColorStop(1, 'rgba(0,0,0,0)');
+        bctx.fillStyle = glowR;
+        bctx.fillRect(BW * 0.58, 0, BW * 0.42, BH);
+        bctx.restore();
+
+        // Main Curved Liquid Ocean Glass Banner Body
+        bctx.save();
+        roundRect(bctx, barX, barY, barW, barH, barR);
+        bctx.shadowColor = 'rgba(0, 10, 26, 0.72)';
+        bctx.shadowBlur = 24;
+        bctx.shadowOffsetY = 9;
+        const barGrad = bctx.createLinearGradient(barX, barY, barX + barW, barY + barH);
+        barGrad.addColorStop(0, theme.barStart);
+        barGrad.addColorStop(0.5, theme.barMid);
+        barGrad.addColorStop(1, theme.barEnd);
+        bctx.fillStyle = barGrad;
+        bctx.fill();
+        bctx.shadowBlur = 0;
+        bctx.shadowOffsetY = 0;
+
+        bctx.save();
+        bctx.clip();
+
+        // Seamless Wave Layer 1 (3 exact cycles per 10s!)
+        bctx.beginPath();
+        bctx.moveTo(barX, barY + barH);
+        for (let x = 0; x <= barW; x += 24) {
+          const wy = barY + barH * 0.56 + Math.sin(x * 0.0085 - theta * 3) * 18 + Math.cos(x * 0.015 + theta * 2) * 8;
+          bctx.lineTo(barX + x, wy);
+        }
+        bctx.lineTo(barX + barW, barY + barH);
+        bctx.closePath();
+        bctx.fillStyle = theme.waveA;
+        bctx.fill();
+
+        // Seamless Wave Layer 2 (4 exact cycles per 10s!)
+        bctx.beginPath();
+        bctx.moveTo(barX, barY + barH);
+        for (let x = 0; x <= barW; x += 24) {
+          const wy = barY + barH * 0.70 + Math.sin(x * 0.011 + theta * 4 + 1.5) * 14;
+          bctx.lineTo(barX + x, wy);
+        }
+        bctx.lineTo(barX + barW, barY + barH);
+        bctx.closePath();
+        bctx.fillStyle = theme.waveB;
+        bctx.fill();
+
+        // Top gloss strip
+        roundRect(bctx, barX + 24, barY + 10, barW - 48, 48, 26);
+        const topGloss = bctx.createLinearGradient(0, barY + 10, 0, barY + 58);
+        topGloss.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+        topGloss.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        bctx.fillStyle = topGloss;
+        bctx.fill();
+
+        // Seamless Periodic Diagonal Gloss Sweep (2 passes per 10s!)
+        const sweepU = (u * 2) % 1;
+        const sweepPos = sweepU * (barW + 680) - 340 + barX;
+        const sweepGrad = bctx.createLinearGradient(sweepPos - 130, barY, sweepPos + 130, barY + barH);
+        sweepGrad.addColorStop(0, 'rgba(255,255,255,0)');
+        sweepGrad.addColorStop(0.5, 'rgba(255, 248, 215, 0.22)');
+        sweepGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        bctx.fillStyle = sweepGrad;
+        bctx.fillRect(barX, barY, barW, barH);
+
+        // Seamless interior bubbles
+        for (const b of banBubbles) {
+          const yn = ((b.y0 - u * b.cycles) % 1 + 1) % 1;
+          const bx = barX + b.x * barW + Math.sin(theta * 2 + b.phase) * 10;
+          const by = barY + (-0.08 + yn * 1.16) * barH;
+          drawBubble(bctx, bx, by, b.r * 0.72, b.alpha * 0.55);
+        }
+        bctx.restore();
+
+        // Luxury Gold-Aqua Outer Bevel Rim
+        roundRect(bctx, barX, barY, barW, barH, barR);
+        const rimGrad = bctx.createLinearGradient(barX, barY, barX + barW, barY + barH);
+        rimGrad.addColorStop(0, theme.borderA);
+        rimGrad.addColorStop(0.35, '#ffffff');
+        rimGrad.addColorStop(0.68, theme.borderB);
+        rimGrad.addColorStop(1, theme.borderA);
+        bctx.lineWidth = 6.5;
+        bctx.strokeStyle = rimGrad;
+        bctx.stroke();
+
+        roundRect(bctx, barX + 7, barY + 7, barW - 14, barH - 14, barR - 6);
+        bctx.lineWidth = 1.8;
+        bctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        bctx.stroke();
+        bctx.restore();
+
+        // LEFT POP-OUT: Pixar @shiye977 Avatar (exact integer bob & tilt cycles!)
+        const avatarReserve = 300;
+        if (avatarImg) {
+          const avSize = 340;
+          const avCx = barX + 158;
+          const avBob = Math.sin(theta * 3) * 7;
+          const avTilt = Math.sin(theta * 2) * 0.04;
+
+          bctx.save();
+          bctx.beginPath();
+          bctx.rect(0, 0, BW, barY + barH - 8);
+          bctx.clip();
+          bctx.translate(avCx, barY + 52 + avBob);
+          bctx.rotate(avTilt);
+
+          const srcW = avatarImg.width;
+          const srcH = Math.floor(avatarImg.height * 0.655);
+          const drawW = avSize;
+          const drawH = drawW * (srcH / srcW);
+
+          bctx.shadowColor = 'rgba(0, 18, 38, 0.62)';
+          bctx.shadowBlur = 20;
+          bctx.shadowOffsetY = 8;
+          bctx.drawImage(avatarImg, 0, 0, srcW, srcH, -drawW * 0.52, -drawH * 0.66, drawW, drawH);
+          bctx.restore();
+
+          // Glowing water crest lip
+          bctx.save();
+          const crestGrad = bctx.createLinearGradient(avCx - 105, barY + barH - 42, avCx + 105, barY + barH - 42);
+          crestGrad.addColorStop(0, 'rgba(0, 229, 255, 0)');
+          crestGrad.addColorStop(0.5, 'rgba(130, 250, 255, 0.55)');
+          crestGrad.addColorStop(1, 'rgba(255, 210, 76, 0)');
+          bctx.strokeStyle = crestGrad;
+          bctx.lineWidth = 6;
+          bctx.lineCap = 'round';
+          bctx.beginPath();
+          bctx.moveTo(avCx - 98, barY + barH - 22 + Math.sin(theta * 4) * 3);
+          bctx.quadraticCurveTo(avCx, barY + barH - 40 + Math.cos(theta * 3) * 4, avCx + 98, barY + barH - 22 - Math.sin(theta * 4) * 3);
+          bctx.stroke();
+          bctx.restore();
+        }
+
+        // RIGHT POP-OUT: Secret & Forgotten Fish It! Fishes (seamless integer jump & swim cycles!)
+        const fishReserve = 315;
+        const rightZoneX = barX + barW - 164;
+        const fSlots = [
+          { idx: 0, ox: -72, oy: -52, sz: 132, ph: 0.2, flip: -1, jump: 15, cyc: 3 },
+          { idx: 1, ox: 56, oy: -28, sz: 124, ph: 2.1, flip: 1, jump: 16, cyc: 3 },
+          { idx: 2, ox: -8, oy: 42, sz: 112, ph: 4.0, flip: -1, jump: 11, cyc: 2 },
+        ];
+        for (const sl of fSlots) {
+          const fname = pack.fishes[sl.idx % pack.fishes.length];
+          const fImg = fishImgs[fname];
+          if (!fImg) continue;
+          const phase = theta * sl.cyc + sl.ph;
+          const leapY = Math.sin(phase) * sl.jump;
+          const driftX = Math.cos(theta * 2 + sl.ph) * 9;
+          const fx = rightZoneX + sl.ox + driftX;
+          const fy = barY + barH * 0.44 + sl.oy + leapY;
+          const pitch = Math.cos(phase) * 0.15 * (-sl.flip);
+          const swimSquash = 1.0 + Math.sin(theta * 8 + sl.ph) * 0.042;
+
+          bctx.save();
+          const fg = bctx.createRadialGradient(fx, fy, 8, fx, fy, sl.sz * 0.68);
+          fg.addColorStop(0, pack.glow + '66');
+          fg.addColorStop(1, 'rgba(0,0,0,0)');
+          bctx.fillStyle = fg;
+          bctx.beginPath();
+          bctx.arc(fx, fy, sl.sz * 0.68, 0, Math.PI * 2);
+          bctx.fill();
+
+          bctx.translate(fx, fy);
+          bctx.rotate(pitch);
+          bctx.scale(sl.flip * swimSquash, 2.0 - swimSquash);
+          bctx.shadowColor = 'rgba(0, 12, 28, 0.55)';
+          bctx.shadowBlur = 14;
+          bctx.drawImage(fImg, -sl.sz / 2, -sl.sz / 2, sl.sz, sl.sz);
+          bctx.restore();
+        }
+
+        // CENTER HERO: LIVE (optional) + Giant 3D BOBO HU + Bold Uppercase Tag + Seamless Marquee!
+        const contentX = barX + avatarReserve;
+        const contentW = Math.max(260, barW - avatarReserve - fishReserve);
+        const topRowY = barY + 66;
+        const botRowY = barY + 144;
+        let curX = contentX;
+
+        if (state.showLiveBadge) {
+          const bw = 112, bh = 44;
+          const pulse = 0.5 + 0.5 * Math.sin(theta * 6);
+          bctx.save();
+          roundRect(bctx, curX, topRowY - bh / 2, bw, bh, bh / 2);
+          const lg = bctx.createLinearGradient(curX, topRowY - bh / 2, curX + bw, topRowY + bh / 2);
+          lg.addColorStop(0, '#ff2a5f'); lg.addColorStop(1, '#ff6b3d');
+          bctx.fillStyle = lg;
+          bctx.shadowColor = 'rgba(255, 42, 95, 0.72)';
+          bctx.shadowBlur = 12 + pulse * 8;
+          bctx.fill();
+          bctx.shadowBlur = 0;
+          bctx.beginPath();
+          bctx.arc(curX + 24, topRowY, 6.5 + pulse * 2.5, 0, Math.PI * 2);
+          bctx.fillStyle = '#fff';
+          bctx.fill();
+          bctx.font = '900 24px "Segoe UI", system-ui, sans-serif';
+          bctx.fillStyle = '#fff';
+          bctx.textAlign = 'left'; bctx.textBaseline = 'middle';
+          bctx.fillText('LIVE', curX + 40, topRowY + 1);
+          bctx.restore();
+          curX += bw + 18;
+        }
+
+        const titleText = (state.title || 'BOBO HU').toUpperCase();
+        bctx.save();
+        bctx.font = '900 68px "Segoe UI", "Montserrat", "Arial Black", sans-serif';
+        bctx.textAlign = 'left'; bctx.textBaseline = 'middle';
+        for (let d = 7; d >= 1; d--) {
+          bctx.lineWidth = 11; bctx.lineJoin = 'round';
+          bctx.strokeStyle = d > 4 ? '#854e04' : '#e09e19';
+          bctx.strokeText(titleText, curX, topRowY + d);
+        }
+        bctx.lineWidth = 6; bctx.strokeStyle = '#3ef2eb';
+        bctx.strokeText(titleText, curX, topRowY);
+        const tg = bctx.createLinearGradient(0, topRowY - 34, 0, topRowY + 34);
+        tg.addColorStop(0, '#ffffff'); tg.addColorStop(0.62, '#e8feff'); tg.addColorStop(1, '#7cf2f0');
+        bctx.fillStyle = tg;
+        bctx.fillText(titleText, curX, topRowY);
+        const titleW = bctx.measureText(titleText).width;
+        bctx.restore();
+
+        const tagStr = (state.tag || '').trim().toUpperCase();
+        const tagX = curX + titleW + 16;
+        const remainW = contentX + contentW - tagX;
+        if (tagStr && remainW > 110) {
+          bctx.save();
+          bctx.font = '900 28px "Segoe UI", system-ui, sans-serif';
+          const padX = 18;
+          const maxTW = Math.max(60, remainW - padX * 2);
+          const tw = Math.min(maxTW, bctx.measureText(tagStr).width);
+          const pw = tw + padX * 2;
+          const ph = 46;
+          roundRect(bctx, tagX, topRowY - ph / 2, pw, ph, ph / 2);
+          bctx.fillStyle = theme.tagBg; bctx.fill();
+          bctx.lineWidth = 2.6; bctx.strokeStyle = theme.tagBorder; bctx.stroke();
+          bctx.fillStyle = theme.tagColor;
+          bctx.shadowColor = 'rgba(0, 12, 28, 0.55)'; bctx.shadowBlur = 6;
+          bctx.textAlign = 'left'; bctx.textBaseline = 'middle';
+          bctx.fillText(tagStr, tagX + padX, topRowY + 1, maxTW);
+          bctx.restore();
+        }
+
+        // Bottom Row: EXACT SEAMLESS RUNNING MARQUEE (advances 1.0 full segW per LOOP_SEC!)
+        const tickH = 52;
+        const tickY = botRowY - tickH / 2;
+        bctx.save();
+        roundRect(bctx, contentX, tickY, contentW, tickH, 26);
+        bctx.fillStyle = 'rgba(3, 16, 32, 0.56)'; bctx.fill();
+        bctx.lineWidth = 2; bctx.strokeStyle = 'rgba(255, 255, 255, 0.16)'; bctx.stroke();
+
+        bctx.save();
+        roundRect(bctx, contentX + 12, tickY + 2, contentW - 24, tickH - 4, 22);
+        bctx.clip();
+        bctx.font = '800 30px "Segoe UI", system-ui, sans-serif';
+        bctx.textBaseline = 'middle'; bctx.textAlign = 'left';
+        const msg = ((state.subtitle || 'LIVE FISH IT! • TAP TAP LAYAR').toUpperCase()) + '     ✦     ';
+        const segW = Math.max(180, bctx.measureText(msg).width);
+        // Exact integer loop: offset = u * segW -> t=0 and t=LOOP_SEC are 100% pixel identical!
+        const offset = u * segW;
+        bctx.fillStyle = '#ffffff';
+        bctx.shadowColor = 'rgba(0, 229, 255, 0.42)'; bctx.shadowBlur = 8;
+        for (let x = contentX + 14 - offset; x < contentX + contentW + segW; x += segW) {
+          bctx.fillText(msg, x, botRowY + 1);
+        }
+        bctx.restore();
+        bctx.restore();
+
+        // Sparkle Glints around Banner
+        for (const s of banSparks) {
+          const tw = Math.pow(0.5 + 0.5 * Math.sin(theta * s.twinkleCycles + s.phase), 3);
+          drawStar(bctx, barX + s.x * barW, s.y * BH, s.sz, s.gold ? '#ffd24c' : '#7ef9ff', tw * 0.85);
+        }
+      }
+
+      function renderCombinedFrame(ctx, tSec) {
+        const u = ((tSec / LOOP_SEC) % 1 + 1) % 1;
+        const theta = u * Math.PI * 2;
+        const meta = BG_META[state.art] || BG_META['ocean-reef'];
+        const bgImg = bgImgs[state.art];
+
+        // 1. Full-Bleed 9:16 3D CGI Underwater Wallpaper (seamless breathing parallax)
+        ctx.fillStyle = '#031126';
+        ctx.fillRect(0, 0, W, H);
+        if (bgImg) {
+          const zoom = 1.028 + 0.008 * Math.sin(theta);
+          const dx = Math.sin(theta) * 10;
+          const dy = Math.cos(theta) * 12;
+          const dw = W * zoom;
+          const dh = H * zoom;
+          ctx.drawImage(bgImg, (W - dw) / 2 + dx, (H - dh) / 2 + dy, dw, dh);
+        }
+
+        // 2. Seamless Volumetric Sunbeam Shimmer
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const pulse = 0.55 + 0.45 * Math.sin(theta * 2);
+        const cx = W * 0.5 + Math.sin(theta) * 60;
+        const g = ctx.createRadialGradient(cx, 80, 40, cx, 360, W * 0.78);
+        g.addColorStop(0, meta.topGlow);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H * 0.58);
+        ctx.restore();
+
+        // 3. Seamless Rising Bubbles & Bioluminescent Sparkles
+        for (const b of bgBubbles) {
+          const yn = ((b.y0 - u * b.cycles) % 1 + 1) % 1;
+          const by = (-0.04 + yn * 1.08) * H;
+          const bx = b.x * W + Math.sin(theta * b.swayCycles + b.phase) * 16;
+          drawBubble(ctx, bx, by, b.r, b.alpha);
+        }
+        for (const s of bgSparks) {
+          const yn = ((s.y0 - u * s.cycles) % 1 + 1) % 1;
+          const sy = (-0.03 + yn * 1.06) * H;
+          const tw = 0.2 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(theta * s.twinkleCycles + s.phase), 2);
+          drawStar(ctx, s.x * W, sy, s.sz, s.alt ? meta.sparkA : meta.sparkB, tw * 0.82);
+        }
+
+        // 4. Composite High-Res Pop-Out Ocean Wave Banner cleanly across the top!
+        renderBannerSeamless(u);
+        const drawW = 1072; // crisp 4px edge breathing room on 1080px 9:16 screen (zero clipping!)
+        const drawH = Math.round(drawW * (BANNER_H / BANNER_W)); // ~275px
+        const drawX = Math.round((W - drawW) / 2);
+        const drawY = Number(state.bannerY) || 54;
+        ctx.drawImage(banCanvas, 0, 0, BANNER_W, BANNER_H, drawX, drawY, drawW, drawH);
+      }
+
+      // Live Preview Loop
+      const mainCanvas = document.getElementById('comboCanvas');
+      const mainCtx = mainCanvas.getContext('2d');
+      let lastNow = performance.now();
+      let elapsed = 0;
+      function loop(now) {
+        requestAnimationFrame(loop);
+        const dt = Math.min((now - lastNow) / 1000, 0.05);
+        lastNow = now;
+        elapsed += dt;
+        renderCombinedFrame(mainCtx, elapsed);
+      }
+      requestAnimationFrame(loop);
+
+      // UI bindings
+      const toastEl = document.getElementById('toast');
+      let toastT = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastT);
+        toastT = setTimeout(() => toastEl.classList.remove('show'), 2800);
+      }
+
+      document.querySelectorAll('#artGroup .chip').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('#artGroup .chip').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          state.art = b.dataset.art;
+        });
+      });
+      document.querySelectorAll('#packGroup .chip').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('#packGroup .chip').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          state.fishPack = b.dataset.pack;
+        });
+      });
+      document.querySelectorAll('#themeGroup .chip').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('#themeGroup .chip').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          state.theme = b.dataset.theme;
+        });
+      });
+      document.getElementById('titleInput').addEventListener('input', (e) => { state.title = e.target.value; });
+      document.getElementById('tagInput').addEventListener('input', (e) => { state.tag = e.target.value; });
+      document.getElementById('subInput').addEventListener('input', (e) => { state.subtitle = e.target.value; });
+      const bannerYRange = document.getElementById('bannerYRange');
+      const bannerYVal = document.getElementById('bannerYVal');
+      bannerYRange.addEventListener('input', () => {
+        state.bannerY = parseInt(bannerYRange.value, 10);
+        bannerYVal.textContent = state.bannerY + 'px';
+      });
+      document.getElementById('liveCheck').addEventListener('change', (e) => { state.showLiveBadge = e.target.checked; });
+
+      function pickMime() {
+        const list = [
+          { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
+          { mime: 'video/mp4', ext: 'mp4' },
+          { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+          { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+          { mime: 'video/webm', ext: 'webm' },
+        ];
+        for (const c of list) {
+          try { if (MediaRecorder.isTypeSupported(c.mime)) return c; } catch (e) {}
+        }
+        return { mime: '', ext: 'webm' };
+      }
+
+      let recording = false;
+      const exportBtn = document.getElementById('exportBtn');
+      const defLabel = exportBtn.textContent;
+
+      exportBtn.addEventListener('click', () => {
+        if (recording) return;
+        const picked = pickMime();
+        const recW = 720, recH = 1280;
+        const recCanvas = document.createElement('canvas');
+        recCanvas.width = recW; recCanvas.height = recH;
+        const recCtx = recCanvas.getContext('2d');
+
+        const stream = recCanvas.captureStream(30);
+        const opts = { videoBitsPerSecond: 7_500_000 };
+        if (picked.mime) opts.mimeType = picked.mime;
+        let recorder;
+        try { recorder = new MediaRecorder(stream, opts); }
+        catch (e) { recorder = new MediaRecorder(stream); }
+
+        recording = true;
+        exportBtn.disabled = true;
+        showToast('🎬 Merekam Video Combo 9:16 (10 detik seamless)...');
+
+        const chunks = [];
+        recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+        recorder.onstop = () => {
+          recording = false;
+          exportBtn.disabled = false;
+          exportBtn.textContent = defLabel;
+          const blob = new Blob(chunks, { type: recorder.mimeType || (picked.ext === 'mp4' ? 'video/mp4' : 'video/webm') });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `bobo-hu-live-9x16-combo.${picked.ext}`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+          showToast(`✅ Selesai! Video Combo ${picked.ext.toUpperCase()} tersimpan (Loop Mulus 10 Detik)!`);
+        };
+
+        const drawRec = (tSec) => {
+          recCtx.save();
+          recCtx.scale(recW / W, recH / H);
+          renderCombinedFrame(recCtx, tSec);
+          recCtx.restore();
+        };
+
+        drawRec(0);
+        recorder.start(250);
+        const t0 = performance.now();
+
+        const pump = () => {
+          if (!recording) return;
+          const el = (performance.now() - t0) / 1000;
+          if (el >= LOOP_SEC) {
+            drawRec(LOOP_SEC);
+            exportBtn.textContent = `● MENYIMPAN ${picked.ext.toUpperCase()}...`;
+            try { recorder.stop(); } catch (e) {}
+            return;
+          }
+          drawRec(el);
+          exportBtn.textContent = `● MEREKAM COMBO... ${el.toFixed(1)}s / ${LOOP_SEC.toFixed(0)}s`;
+          requestAnimationFrame(pump);
+        };
+        requestAnimationFrame(pump);
+      });
+    })();
+  </script>
+</body>
+</html>
