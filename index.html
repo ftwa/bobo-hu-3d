@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOBO HU — Pixar 3D CGI Live Overlay Studio (Mancing / Galatama)</title>
+  <style>
+    :root {
+      --aqua: #00e5ff;
+      --gold: #ffd24c;
+      --bg-panel: rgba(9, 16, 30, 0.88);
+      --border: rgba(255, 255, 255, 0.13);
+      --text: #f5f9ff;
+      --muted: #9eb3d1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: transparent;
+      user-select: none;
+    }
+
+    /* Preview Stage Backgrounds (Studio mode only) */
+    body.bg-ocean {
+      background: radial-gradient(circle at 38% 42%, #0d2b45 0%, #071527 58%, #040914 100%);
+    }
+    body.bg-checker {
+      background-color: #161b29;
+      background-image:
+        linear-gradient(45deg, #21283c 25%, transparent 25%),
+        linear-gradient(-45deg, #21283c 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #21283c 75%),
+        linear-gradient(-45deg, transparent 75%, #21283c 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+    body.bg-light {
+      background: linear-gradient(135deg, #dbeeff 0%, #f2f8ff 50%, #cde4f7 100%);
+    }
+    body.bg-green { background: #00ff00; }
+    body.bg-transparent { background: transparent; }
+
+    body.obs-mode {
+      background: transparent !important;
+      background-image: none !important;
+    }
+    body.obs-mode .studio-ui { display: none !important; }
+
+    #stage {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: calc(100% - 376px);
+      height: 100%;
+      z-index: 1;
+      transition: width 0.25s ease;
+    }
+
+    body.panel-closed #stage,
+    body.obs-mode #stage {
+      width: 100%;
+    }
+
+    body.corner-preview #stage {
+      inset: auto;
+      top: 76px;
+      left: 24px;
+      width: 340px;
+      height: 340px;
+      border-radius: 22px;
+      border: 1.5px dashed rgba(0, 229, 255, 0.5);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Header Pill */
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ff3b6b;
+      box-shadow: 0 0 12px #ff3b6b;
+      animation: pulseDot 1.4s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.32); opacity: 0.6; }
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    .active-tag {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #061420;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--aqua), var(--gold));
+    }
+
+    /* Quick bottom action bar on stage */
+    .quick-bar {
+      position: fixed;
+      bottom: 18px;
+      left: calc((100% - 376px) / 2);
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.38);
+      transition: left 0.25s ease;
+    }
+
+    body.panel-closed .quick-bar { left: 50%; }
+
+    .quick-thumb {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.07);
+      padding: 3px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      overflow: hidden;
+    }
+    .quick-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .quick-thumb:hover {
+      transform: scale(1.14);
+      border-color: var(--aqua);
+    }
+    .quick-thumb.active {
+      transform: scale(1.16);
+      border-color: var(--gold);
+      box-shadow: 0 0 16px rgba(255, 210, 76, 0.55);
+    }
+
+    .burst-quick-btn {
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #ff9900, #ff3b6b);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(255, 85, 85, 0.38);
+      transition: transform 0.12s ease;
+    }
+    .burst-quick-btn:hover { transform: scale(1.04); }
+    .burst-quick-btn:active { transform: scale(0.95); }
+
+    .rec-indicator {
+      position: fixed;
+      top: 16px;
+      left: calc((100% - 376px) / 2);
+      transform: translateX(-50%);
+      z-index: 20;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(30, 10, 22, 0.94);
+      border: 1px solid rgba(255, 59, 107, 0.75);
+      box-shadow: 0 0 24px rgba(255, 59, 107, 0.38);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .rec-indicator.active { display: flex; }
+
+    .toggle-panel-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 15;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(16px);
+    }
+
+    /* Right Studio Panel */
+    .panel {
+      position: fixed;
+      top: 62px;
+      right: 16px;
+      bottom: 16px;
+      width: 352px;
+      z-index: 12;
+      overflow-y: auto;
+      padding: 14px;
+      border-radius: 22px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .panel.hidden {
+      transform: translateX(385px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel::-webkit-scrollbar { width: 6px; }
+    .panel::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 99px;
+    }
+
+    .section {
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8eeeff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* 4 Pixar CGI Visual Cards */
+    .cgi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .cgi-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 8px;
+      border-radius: 15px;
+      border: 1.5px solid rgba(255, 255, 255, 0.10);
+      background: radial-gradient(circle at 50% 35%, rgba(0, 229, 255, 0.12), rgba(255, 255, 255, 0.03));
+      color: #ffffff;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.18s ease;
+    }
+
+    .cgi-card:hover {
+      border-color: rgba(0, 229, 255, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .cgi-card.active {
+      border-color: var(--gold);
+      background: radial-gradient(circle at 50% 35%, rgba(255, 210, 76, 0.22), rgba(0, 229, 255, 0.12));
+      box-shadow: 0 6px 22px rgba(255, 210, 76, 0.22);
+    }
+
+    .cgi-thumb {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+    }
+
+    .cgi-name {
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .cgi-desc {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+    .chip {
+      padding: 7px 7px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.04);
+      color: #dce8fa;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .chip:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .chip.active {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.26), rgba(255, 210, 76, 0.26));
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: #d6e4f8;
+      font-weight: 600;
+    }
+    .field-val {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      color: var(--aqua);
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--aqua); cursor: pointer; }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(6, 12, 24, 0.88);
+      color: #ffffff;
+      font-size: 12px;
+      outline: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--aqua); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #dce8fa;
+      cursor: pointer;
+    }
+    .toggle-row input { width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer; }
+
+    .action-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: none;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.98); }
+
+    .btn-record {
+      background: linear-gradient(135deg, #ff3b6b, #ff8c1a);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(255, 59, 107, 0.35);
+    }
+    .btn-record.recording {
+      background: linear-gradient(135deg, #e60039, #b3002d);
+      animation: pulseBtn 1.1s infinite ease-in-out;
+    }
+    @keyframes pulseBtn {
+      0%, 100% { box-shadow: 0 0 18px rgba(255, 59, 107, 0.45); }
+      50% { box-shadow: 0 0 30px rgba(255, 59, 107, 0.85); }
+    }
+
+    .btn-obs {
+      background: linear-gradient(135deg, #00e5ff, #ffd24c);
+      color: #061420;
+      box-shadow: 0 6px 20px rgba(0, 229, 255, 0.25);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f0f6ff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      display: none;
+    }
+    .progress-bar.active { display: block; }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--aqua), var(--gold));
+      transition: width 0.08s linear;
+    }
+
+    .hint { font-size: 11px; line-height: 1.45; color: var(--muted); }
+
+    .toast {
+      position: fixed;
+      bottom: 78px;
+      left: calc((100% - 376px) / 2);
+      transform: translateX(-50%) translateY(16px);
+      z-index: 30;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(10, 18, 34, 0.94);
+      border: 1px solid var(--aqua);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 780px) {
+      #stage { width: 100%; height: 48vh; }
+      body.panel-closed #stage { height: 100%; }
+      .quick-bar { left: 50%; bottom: auto; top: 62px; }
+      .panel {
+        width: calc(100% - 24px);
+        right: 12px;
+        bottom: 12px;
+        top: auto;
+        max-height: 46vh;
+      }
+    }
+  </style>
+</head>
+<body class="bg-ocean">
+  <!-- 3D WebGL CGI Stage -->
+  <div id="stage"></div>
+
+  <!-- Studio Top Pill -->
+  <div class="top-bar studio-ui">
+    <span class="live-dot"></span>
+    <span class="brand-title">BOBO HU • 3D LIVE AVATAR</span>
+    <span id="activeDesignTag" class="active-tag">🎣 @shiye977</span>
+  </div>
+
+  <!-- Quick Bottom Action Bar -->
+  <div id="quickBar" class="quick-bar studio-ui">
+    <button id="burstQuickBtn" class="burst-quick-btn" title="Tekan Spasi untuk Trigger Efek Strike / Gift Burst!">
+      🔥 Trigger Strike Fish It! (Spasi)
+    </button>
+  </div>
+
+  <!-- Recording Indicator -->
+  <div id="recIndicator" class="rec-indicator studio-ui">
+    <span class="live-dot"></span>
+    <span id="recText">MEREKAM VIDEO CGI 3D... 0.0s</span>
+  </div>
+
+  <!-- Panel Toggle -->
+  <button id="togglePanelBtn" class="toggle-panel-btn studio-ui" title="Sembunyikan/Tampilkan Panel (H)">
+    ✨ Panel (H)
+  </button>
+
+  <!-- Right Control Panel -->
+  <aside id="panel" class="panel studio-ui">
+    <!-- 1. PACK IKAN SECRET & FORGOTTEN FISH IT! -->
+    <div class="section">
+      <div class="section-title">
+        <span>Secret & Forgotten Fish It!</span>
+        <span style="color:var(--gold);font-weight:700">Tombol 1–4</span>
+      </div>
+      <div id="fishPackGrid" class="cgi-grid"></div>
+      <div class="field">
+        <div class="field-header"><span>Ukuran Ikan Fish It!</span><span class="field-val" id="fishScaleVal">1.00x</span></div>
+        <input type="range" id="fishScaleRange" min="0.55" max="1.45" step="0.05" value="1.0" />
+      </div>
+      <label class="toggle-row">
+        <span>Tampilkan Ikan Fish It! Melompat</span>
+        <input type="checkbox" id="fishItCheck" checked />
+      </label>
+    </div>
+
+    <!-- 2. GAYA & ANIMASI TEKS BAWAH -->
+    <div class="section">
+      <div class="section-title"><span>Gaya Teks Bawah Nama</span></div>
+      <div class="btn-grid" id="pillStyleGroup">
+        <button class="chip active" data-pstyle="ribbon">🎀 Pita Melengkung</button>
+        <button class="chip" data-pstyle="glow-text">✨ Teks Melayang</button>
+        <button class="chip" data-pstyle="marquee">📺 Running Text</button>
+        <button class="chip" data-pstyle="bubble-pill">💎 Kapsul Kilau</button>
+      </div>
+      <div class="field">
+        <div class="field-header"><span>Jarak dari Nama BOBO HU</span><span class="field-val" id="pillYVal">Pas</span></div>
+        <input type="range" id="pillYRange" min="-0.45" max="0.35" step="0.02" value="0.0" />
+      </div>
+    </div>
+
+    <!-- 3. GERAKAN ANIMASI LIVE2D -->
+    <div class="section" id="live2dAnimSection">
+      <div class="section-title"><span>Gerakan Avatar Live2D</span></div>
+      <div class="btn-grid" id="animGroup">
+        <button class="chip active" data-anim="strike-loop">🔥 Strike + Burst Loop</button>
+        <button class="chip" data-anim="float">🌊 Santai & Kedip</button>
+        <button class="chip" data-anim="spin">🔄 360° Showcase</button>
+        <button class="chip" data-anim="bouncy">🎉 Bouncy Ceria</button>
+      </div>
+    </div>
+
+    <!-- 3. AURA & CAHAYA -->
+    <div class="section">
+      <div class="section-title"><span>Aura Cahaya & Partikel</span></div>
+      <div class="btn-grid-3" id="moodGroup">
+        <button class="chip active" data-mood="auto">✨ Otomatis</button>
+        <button class="chip" data-mood="ocean">🌊 Ocean</button>
+        <button class="chip" data-mood="sultan">👑 Sultan Gold</button>
+        <button class="chip" data-mood="tiktok">🎵 TikTok Neon</button>
+        <button class="chip" data-mood="sunset">🌅 Sunset</button>
+      </div>
+    </div>
+
+    <!-- 4. PREVIEW LATAR -->
+    <div class="section">
+      <div class="section-title">
+        <span>Preview Latar</span>
+        <span style="color:var(--muted);font-weight:600">Tidak masuk OBS</span>
+      </div>
+      <div class="btn-grid-3" id="bgGroup">
+        <button class="chip active" data-bg="ocean">Live Laut</button>
+        <button class="chip" data-bg="checker">Transparan</button>
+        <button class="chip" data-bg="light">Live Terang</button>
+        <button class="chip" data-bg="green">Green Screen</button>
+        <button class="chip" data-bg="transparent">Polos Alpha</button>
+        <button class="chip" id="cornerPreviewBtn" data-action="corner">Simulasi Pojok</button>
+      </div>
+    </div>
+
+    <!-- 5. EFEK & TEKS LIVE -->
+    <div class="section">
+      <div class="section-title"><span>Efek 3D & Pill LIVE</span></div>
+      <div class="field">
+        <div class="field-header"><span>Teks Pill Bawah</span></div>
+        <input type="text" id="subtitleInput" maxlength="32" value="LIVE MANCING • TAP TAP LAYAR" placeholder="Tulis teks live..." />
+      </div>
+      <label class="toggle-row">
+        <span>Auto-ganti kalimat ajakan live</span>
+        <input type="checkbox" id="rotateSubCheck" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Tampilkan Pill Status LIVE</span>
+        <input type="checkbox" id="pillCheck" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Kedipan Mata Natural (Blink)</span>
+        <input type="checkbox" id="blinkCheck" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Kilau Cahaya Melintas (Gloss Sweep)</span>
+        <input type="checkbox" id="glossCheck" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Sinar Cahaya Berputar (God Rays)</span>
+        <input type="checkbox" id="raysCheck" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Cincin Air & Emas 3D</span>
+        <input type="checkbox" id="ringsCheck" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Gelembung Air & Bintang 3D</span>
+        <input type="checkbox" id="bubblesCheck" checked />
+      </label>
+    </div>
+
+    <!-- 6. PENGATURAN HALUS -->
+    <div class="section">
+      <div class="section-title"><span>Pengaturan Halus</span></div>
+      <div class="field">
+        <div class="field-header"><span>Kecepatan Animasi</span><span class="field-val" id="speedVal">1.00x</span></div>
+        <input type="range" id="speedRange" min="0.3" max="2.2" step="0.05" value="1.0" />
+      </div>
+      <div class="field">
+        <div class="field-header"><span>Ukuran Emblem</span><span class="field-val" id="scaleVal">1.00x</span></div>
+        <input type="range" id="scaleRange" min="0.5" max="1.4" step="0.05" value="1.0" />
+      </div>
+      <div class="field">
+        <div class="field-header"><span>Intensitas Glow & Sinar</span><span class="field-val" id="glowVal">100%</span></div>
+        <input type="range" id="glowRange" min="0" max="1.8" step="0.05" value="1.0" />
+      </div>
+    </div>
+
+    <!-- 7. REKAM VIDEO WEBM -->
+    <div class="section">
+      <div class="section-title"><span>Rekam / Export Video (WebM)</span></div>
+      <div class="field">
+        <div class="field-header"><span>Background Video</span></div>
+        <select id="recBgSelect">
+          <option value="transparent">Transparan (VP9 Alpha — OBS/CapCut)</option>
+          <option value="green">Green Screen (#00FF00)</option>
+          <option value="dark-solid">Latar Laut Gelap</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="field-header"><span>Durasi Rekam</span></div>
+        <select id="recDurSelect">
+          <option value="8000">1 Loop Strike Sempurna (8 Detik)</option>
+          <option value="15000">15 Detik</option>
+          <option value="0">Manual (Klik Stop Sendiri)</option>
+        </select>
+      </div>
+      <button id="recordBtn" class="action-btn btn-record">● Rekam & Download Video 3D</button>
+      <div id="recProgressBar" class="progress-bar">
+        <div id="recProgressFill" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- 8. OBS & TIKTOK LIVE STUDIO -->
+    <div class="section">
+      <div class="section-title"><span>Pasang di OBS / TikTok LIVE Studio</span></div>
+      <button id="openObsBtn" class="action-btn btn-obs">Buka Mode Bersih (OBS Overlay)</button>
+      <button id="copyObsLinkBtn" class="action-btn btn-secondary">Salin Link OBS (Dengan Desain Ini)</button>
+      <div class="hint">
+        Di <b>OBS / TikTok LIVE Studio</b> → Tambah <b>Browser Source</b> → Centang <b>Local file</b> → pilih <code>obs-overlay.html</code> (ukuran <b>700 × 700</b>). Langsung transparan & otomatis ikut desain pilihanmu!
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast studio-ui"></div>
+
+  <!-- Local Three.js + Offline CGI Avatar + Official Fish It! Sprites + Live2D Engine -->
+  <script src="./three.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js'"></script>
+  <script src="./cgi-data.js"></script>
+  <script src="./fishit-data.js"></script>
+  <script src="./cgi-engine.js"></script>
+  <script>
+    (function () {
+      const api = window.BoboHuCGI;
+      const saved = api.loadSavedConfig();
+      const query = api.parseQueryConfig();
+      const isOBS = Boolean(window.obsstudio) || query.obsMode === true;
+
+      const state = Object.assign({}, api.DEFAULT_CONFIG, saved, query, { obsMode: isOBS });
+      if (state.obsMode) document.body.className = 'obs-mode';
+
+      const stage = document.getElementById('stage');
+      const overlay = new api.BoboHuCGIOverlay(stage, state);
+      window.__boboOverlay = overlay;
+
+      if (state.obsMode) return;
+
+      const fishData = window.BOBO_FISHIT_DATA || {};
+      const packs = Object.values(api.FISHIT_PACKS);
+      const fishPackGrid = document.getElementById('fishPackGrid');
+      const quickBar = document.getElementById('quickBar');
+      const burstQuickBtn = document.getElementById('burstQuickBtn');
+
+      packs.forEach((pk, idx) => {
+        const thumbsHtml = pk.fishes
+          .map((fn) => {
+            const src = fishData[fn] || '';
+            return `<img src="${src}" alt="${fn}" title="${fn}" style="width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.6));" />`;
+          })
+          .join('');
+
+        const card = document.createElement('button');
+        card.className = 'cgi-card';
+        card.dataset.pack = pk.id;
+        card.style.padding = '8px 6px';
+        card.innerHTML =
+          `<div style="display:grid;grid-template-columns:repeat(2,32px);gap:3px;justify-content:center;">${thumbsHtml}</div>` +
+          `<div class="cgi-name" style="font-size:11px;margin-top:2px;">${pk.emoji} ${idx + 1}. ${pk.name}</div>`;
+        card.addEventListener('click', () => selectFishPack(pk.id));
+        fishPackGrid.appendChild(card);
+
+        // Quick pack switcher button in bottom bar
+        const qBtn = document.createElement('button');
+        qBtn.className = 'quick-thumb';
+        qBtn.dataset.pack = pk.id;
+        qBtn.title = `${idx + 1}. ${pk.name} (${pk.fishes.join(', ')})`;
+        qBtn.innerHTML = `<img src="${fishData[pk.fishes[0]] || ''}" alt="${pk.name}" />`;
+        qBtn.addEventListener('click', () => selectFishPack(pk.id));
+        quickBar.insertBefore(qBtn, burstQuickBtn);
+      });
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
+      }
+
+      function saveState() {
+        api.saveConfig({
+          design: state.design,
+          fishPack: state.fishPack,
+          showFishIt: state.showFishIt,
+          fishScale: state.fishScale,
+          mood: state.mood,
+          animation: state.animation,
+          speed: state.speed,
+          scale: state.scale,
+          glow: state.glow,
+          glossSweep: state.glossSweep,
+          enableBlink: state.enableBlink,
+          showRays: state.showRays,
+          showRings: state.showRings,
+          showBubbles: state.showBubbles,
+          showLivePill: state.showLivePill,
+          pillStyle: state.pillStyle,
+          pillOffsetY: state.pillOffsetY,
+          subtitle: state.subtitle,
+          rotateSubtitles: state.rotateSubtitles,
+        });
+      }
+
+      function persistAndApply(partial) {
+        Object.assign(state, partial || {});
+        overlay.applyConfig(partial);
+        saveState();
+      }
+
+      function selectFishPack(packId) {
+        persistAndApply({ fishPack: packId, showFishIt: true });
+        overlay.triggerBurst();
+        syncUI();
+        const pk = api.FISHIT_PACKS[packId];
+        if (pk) showToast(`${pk.emoji} Pack Fish It!: ${pk.fishes.join(' • ')}`);
+      }
+
+      function syncUI() {
+        const c = state;
+        const pk = api.FISHIT_PACKS[c.fishPack] || api.FISHIT_PACKS['secret-sharks'];
+        document.getElementById('activeDesignTag').textContent = `🎣 @shiye977 • ${pk.emoji} Fish It!`;
+
+        document.querySelectorAll('#fishPackGrid .cgi-card').forEach((el) =>
+          el.classList.toggle('active', el.dataset.pack === c.fishPack)
+        );
+        document.querySelectorAll('#quickBar .quick-thumb').forEach((el) =>
+          el.classList.toggle('active', el.dataset.pack === c.fishPack)
+        );
+        document.querySelectorAll('#animGroup .chip').forEach((el) =>
+          el.classList.toggle('active', el.dataset.anim === c.animation)
+        );
+        document.querySelectorAll('#pillStyleGroup .chip').forEach((el) =>
+          el.classList.toggle('active', el.dataset.pstyle === c.pillStyle)
+        );
+        document.querySelectorAll('#moodGroup .chip').forEach((el) =>
+          el.classList.toggle('active', el.dataset.mood === c.mood)
+        );
+
+        const py = Number(c.pillOffsetY) || 0;
+        document.getElementById('pillYRange').value = py;
+        document.getElementById('pillYVal').textContent =
+          Math.abs(py) < 0.01 ? 'Pas' : (py > 0 ? '+' : '') + py.toFixed(2);
+
+        const fs = Number(c.fishScale) || 1.0;
+        document.getElementById('fishScaleRange').value = fs;
+        document.getElementById('fishScaleVal').textContent = fs.toFixed(2) + 'x';
+        document.getElementById('fishItCheck').checked = !!c.showFishIt;
+
+        document.getElementById('subtitleInput').value = c.subtitle || '';
+        document.getElementById('rotateSubCheck').checked = !!c.rotateSubtitles;
+        document.getElementById('pillCheck').checked = !!c.showLivePill;
+        document.getElementById('glossCheck').checked = !!c.glossSweep;
+        document.getElementById('blinkCheck').checked = !!c.enableBlink;
+        document.getElementById('raysCheck').checked = !!c.showRays;
+        document.getElementById('ringsCheck').checked = !!c.showRings;
+        document.getElementById('bubblesCheck').checked = !!c.showBubbles;
+
+        document.getElementById('speedRange').value = c.speed;
+        document.getElementById('speedVal').textContent = Number(c.speed).toFixed(2) + 'x';
+        document.getElementById('scaleRange').value = c.scale;
+        document.getElementById('scaleVal').textContent = Number(c.scale).toFixed(2) + 'x';
+        document.getElementById('glowRange').value = c.glow;
+        document.getElementById('glowVal').textContent = Math.round(c.glow * 100) + '%';
+      }
+      syncUI();
+
+      // Fish It! scale & toggle
+      document.getElementById('fishScaleRange').addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        document.getElementById('fishScaleVal').textContent = v.toFixed(2) + 'x';
+        persistAndApply({ fishScale: v });
+      });
+      document.getElementById('fishItCheck').addEventListener('change', (e) => {
+        persistAndApply({ showFishIt: e.target.checked });
+      });
+
+      // Strike / Gift Burst Trigger
+      burstQuickBtn.addEventListener('click', () => {
+        overlay.triggerBurst();
+        showToast('🔥 STRIKE FISH IT!!');
+      });
+
+      // Panel toggle + hotkeys (1-4 switch Fish It! packs, Space=Burst, H=Hide Panel)
+      const panel = document.getElementById('panel');
+      function togglePanel() {
+        const isHidden = panel.classList.toggle('hidden');
+        document.body.classList.toggle('panel-closed', isHidden);
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 40);
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
+      }
+      document.getElementById('togglePanelBtn').addEventListener('click', togglePanel);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+        if (e.key === 'h' || e.key === 'H') togglePanel();
+        else if (e.code === 'Space') {
+          e.preventDefault();
+          overlay.triggerBurst();
+        } else if (e.key >= '1' && e.key <= '4') {
+          const idx = parseInt(e.key, 10) - 1;
+          if (packs[idx]) selectFishPack(packs[idx].id);
+        }
+      });
+
+      // Pill style & vertical position controls
+      document.querySelectorAll('#pillStyleGroup .chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          persistAndApply({ pillStyle: btn.dataset.pstyle, showLivePill: true });
+          syncUI();
+        });
+      });
+      document.getElementById('pillYRange').addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        document.getElementById('pillYVal').textContent =
+          Math.abs(v) < 0.01 ? 'Pas' : (v > 0 ? '+' : '') + v.toFixed(2);
+        persistAndApply({ pillOffsetY: v });
+      });
+
+      // Anim & Mood chips
+      document.querySelectorAll('#animGroup .chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          persistAndApply({ animation: btn.dataset.anim });
+          syncUI();
+        });
+      });
+      document.querySelectorAll('#moodGroup .chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          persistAndApply({ mood: btn.dataset.mood });
+          syncUI();
+        });
+      });
+
+      // Background preview switcher
+      document.querySelectorAll('#bgGroup .chip[data-bg]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#bgGroup .chip[data-bg]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const bg = btn.dataset.bg;
+          const keepCorner = document.body.classList.contains('corner-preview');
+          const keepClosed = document.body.classList.contains('panel-closed');
+          document.body.className =
+            'bg-' + bg + (keepCorner ? ' corner-preview' : '') + (keepClosed ? ' panel-closed' : '');
+        });
+      });
+
+      const cornerBtn = document.getElementById('cornerPreviewBtn');
+      cornerBtn.addEventListener('click', () => {
+        const active = document.body.classList.toggle('corner-preview');
+        cornerBtn.classList.toggle('active', active);
+        window.dispatchEvent(new Event('resize'));
+        showToast(active ? 'Simulasi pojok live aktif (340×340)' : 'Kembali ke tampilan penuh');
+      });
+
+      // Toggles & subtitle
+      const subInput = document.getElementById('subtitleInput');
+      subInput.addEventListener('input', () => {
+        persistAndApply({ subtitle: subInput.value, rotateSubtitles: false });
+        document.getElementById('rotateSubCheck').checked = false;
+      });
+      document.getElementById('rotateSubCheck').addEventListener('change', (e) => persistAndApply({ rotateSubtitles: e.target.checked }));
+      document.getElementById('pillCheck').addEventListener('change', (e) => {
+        persistAndApply({ showLivePill: e.target.checked });
+        window.dispatchEvent(new Event('resize'));
+      });
+      document.getElementById('glossCheck').addEventListener('change', (e) => persistAndApply({ glossSweep: e.target.checked }));
+      document.getElementById('blinkCheck').addEventListener('change', (e) => persistAndApply({ enableBlink: e.target.checked }));
+      document.getElementById('raysCheck').addEventListener('change', (e) => persistAndApply({ showRays: e.target.checked }));
+      document.getElementById('ringsCheck').addEventListener('change', (e) => persistAndApply({ showRings: e.target.checked }));
+      document.getElementById('bubblesCheck').addEventListener('change', (e) => persistAndApply({ showBubbles: e.target.checked }));
+
+      // Sliders
+      document.getElementById('speedRange').addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        document.getElementById('speedVal').textContent = v.toFixed(2) + 'x';
+        persistAndApply({ speed: v });
+      });
+      document.getElementById('scaleRange').addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        document.getElementById('scaleVal').textContent = v.toFixed(2) + 'x';
+        persistAndApply({ scale: v });
+      });
+      document.getElementById('glowRange').addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        document.getElementById('glowVal').textContent = Math.round(v * 100) + '%';
+        persistAndApply({ glow: v });
+      });
+
+      // Video Recorder
+      const recBtn = document.getElementById('recordBtn');
+      const recIndicator = document.getElementById('recIndicator');
+      const recText = document.getElementById('recText');
+      const recBar = document.getElementById('recProgressBar');
+      const recFill = document.getElementById('recProgressFill');
+
+      recBtn.addEventListener('click', () => {
+        if (overlay.recording) {
+          overlay.stopRecording();
+          return;
+        }
+        const bgMode = document.getElementById('recBgSelect').value;
+        const durationMs = parseInt(document.getElementById('recDurSelect').value, 10);
+
+        recBtn.classList.add('recording');
+        recBtn.textContent = '■ Stop Rekam Sekarang';
+        recIndicator.classList.add('active');
+        recBar.classList.toggle('active', durationMs > 0);
+        recFill.style.width = '0%';
+
+        overlay
+          .startRecording({
+            bgMode,
+            durationMs,
+            fps: 60,
+            onProgress: (pct, elapsedMs) => {
+              const sec = (elapsedMs / 1000).toFixed(1);
+              recText.textContent =
+                durationMs > 0
+                  ? `MEREKAM VIDEO FISH IT! 3D... ${sec}s / ${(durationMs / 1000).toFixed(0)}s`
+                  : `MEREKAM VIDEO FISH IT! 3D... ${sec}s`;
+              if (pct !== null) recFill.style.width = pct.toFixed(1) + '%';
+            },
+          })
+          .then(() => showToast('Video WebM Fish It! berhasil di-download!'))
+          .catch((err) => showToast('Gagal rekam: ' + (err.message || err)))
+          .finally(() => {
+            recBtn.classList.remove('recording');
+            recBtn.textContent = '● Rekam & Download Video 3D';
+            recIndicator.classList.remove('active');
+            recBar.classList.remove('active');
+          });
+      });
+
+      // OBS buttons
+      document.getElementById('openObsBtn').addEventListener('click', () => {
+        const qs = api.buildObsQueryString(state);
+        window.open('./obs-overlay.html' + qs, '_blank');
+      });
+      document.getElementById('copyObsLinkBtn').addEventListener('click', () => {
+        const qs = api.buildObsQueryString(state);
+        const obsUrl = new URL('./obs-overlay.html' + qs, window.location.href).href;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(obsUrl).then(
+            () => showToast('Link OBS tersalin! Paste ke Browser Source OBS / TikTok LIVE Studio.'),
+            () => prompt('Salin Link OBS:', obsUrl)
+          );
+        } else {
+          prompt('Salin Link OBS:', obsUrl);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

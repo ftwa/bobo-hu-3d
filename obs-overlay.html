@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOBO HU × @shiye977 — Fish It! Live2D OBS Overlay</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent !important;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <script src="./three.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js'"></script>
+  <script src="./cgi-data.js"></script>
+  <script src="./fishit-data.js"></script>
+  <script src="./cgi-engine.js"></script>
+  <script>
+    (function () {
+      const api = window.BoboHuCGI;
+      const saved = api.loadSavedConfig();
+      const query = api.parseQueryConfig();
+      const cfg = Object.assign({}, api.DEFAULT_CONFIG, saved, query, {
+        obsMode: true,
+        bgMode: 'transparent',
+      });
+      window.__boboOverlay = new api.BoboHuCGIOverlay(document.getElementById('stage'), cfg);
+    })();
+  </script>
+</body>
+</html>
