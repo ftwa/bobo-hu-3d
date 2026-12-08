@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOBO HU — Studio Background 9:16 Laut Gelap (TikTok Live)</title>
+  <style>
+    :root {
+      --aqua: #00e5ff;
+      --gold: #ffd24c;
+      --bg-panel: rgba(9, 16, 30, 0.90);
+      --border: rgba(255, 255, 255, 0.13);
+      --text: #f5f9ff;
+      --muted: #9eb3d1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 34% 45%, #0d233d 0%, #061020 62%, #030710 100%);
+      user-select: none;
+    }
+
+    #phoneWrap {
+      position: fixed;
+      top: 66px;
+      bottom: 66px;
+      left: calc((100% - 376px) / 2);
+      transform: translateX(-50%);
+      aspect-ratio: 9 / 16;
+      max-width: calc(100% - 410px);
+      border-radius: 26px;
+      overflow: hidden;
+      border: 2px solid rgba(0, 229, 255, 0.45);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(0, 229, 255, 0.16);
+      background: #031126;
+      transition: left 0.25s ease;
+    }
+    body.panel-closed #phoneWrap { left: 50%; max-width: calc(100% - 40px); }
+    #stage { width: 100%; height: 100%; }
+
+    .top-bar {
+      position: fixed; top: 14px; left: 16px; z-index: 10;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 7px 14px; border-radius: 999px;
+      background: var(--bg-panel); border: 1px solid var(--border);
+      backdrop-filter: blur(18px); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+    .live-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #00e5ff; box-shadow: 0 0 12px #00e5ff;
+    }
+    .brand-title { font-weight: 800; font-size: 12.5px; letter-spacing: 0.04em; }
+    .nav-link {
+      font-size: 11px; font-weight: 700; color: #e8f4ff; text-decoration: none;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .nav-link:hover { border-color: var(--aqua); }
+
+    .toggle-panel-btn {
+      position: fixed; top: 14px; right: 16px; z-index: 15;
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-panel); color: var(--text); font-size: 12px; font-weight: 700;
+      cursor: pointer; backdrop-filter: blur(16px);
+    }
+
+    .quick-bar {
+      position: fixed; bottom: 14px; left: calc((100% - 376px) / 2); transform: translateX(-50%);
+      z-index: 10; display: flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px;
+      background: var(--bg-panel); border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+    }
+    body.panel-closed .quick-bar { left: 50%; }
+
+    .panel {
+      position: fixed; top: 58px; right: 16px; bottom: 16px; width: 352px; z-index: 12;
+      display: flex; flex-direction: column; gap: 11px; padding: 14px;
+      border-radius: 20px; background: var(--bg-panel); border: 1px solid var(--border);
+      backdrop-filter: blur(22px); overflow-y: auto; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    body.panel-closed .panel { transform: translateX(400px); opacity: 0; pointer-events: none; }
+
+    .section {
+      background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 15px; padding: 11px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .section-title {
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--aqua); display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .chip {
+      padding: 8px 8px; border-radius: 11px; border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04); color: #dce8fa; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s ease; text-align: center;
+    }
+    .chip:hover { border-color: rgba(0, 229, 255, 0.5); }
+    .chip.active {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.24), rgba(255, 210, 76, 0.22));
+      border-color: var(--aqua); color: #ffffff;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field-header { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+    .field-val { color: var(--gold); font-weight: 700; }
+    input[type="text"] {
+      width: 100%; padding: 8px 10px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(4, 10, 22, 0.65);
+      color: #fff; font-size: 12px; font-weight: 600; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--aqua); }
+    input[type="range"] { width: 100%; accent-color: var(--aqua); cursor: pointer; }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: #dbe7fa; cursor: pointer;
+    }
+    .toggle-row input { width: 17px; height: 17px; accent-color: var(--aqua); cursor: pointer; }
+
+    .action-btn {
+      width: 100%; padding: 11px 12px; border-radius: 12px; border: none;
+      font-size: 12.5px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .btn-obs { background: linear-gradient(135deg, #00e5ff, #0095ff); color: #041320; }
+    .btn-secondary { background: rgba(255, 255, 255, 0.08); color: #f0f6ff; border: 1px solid rgba(255, 255, 255, 0.16); }
+    .hint { font-size: 11px; line-height: 1.48; color: var(--muted); }
+
+    .toast {
+      position: fixed; bottom: 68px; left: calc((100% - 376px) / 2); transform: translateX(-50%) translateY(16px);
+      z-index: 30; padding: 9px 18px; border-radius: 999px;
+      background: rgba(10, 18, 34, 0.94); border: 1px solid var(--aqua);
+      color: #fff; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transition: all 0.25s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div id="phoneWrap"><div id="stage"></div></div>
+
+  <div class="top-bar">
+    <span class="live-dot"></span>
+    <span class="brand-title">BOBO HU • BG 9:16 LAUT GELAP</span>
+    <a class="nav-link" href="./banner-studio.html">🌊 Banner</a>
+    <a class="nav-link" href="./index.html">🦈 Badge 3D</a>
+  </div>
+
+  <div class="quick-bar">
+    <button id="mockBtn" class="chip active" style="border-radius:999px;padding:7px 14px;">📱 Simulasi UI TikTok Live: ON</button>
+  </div>
+
+  <button id="togglePanelBtn" class="toggle-panel-btn">✨ Panel (H)</button>
+
+  <aside id="panel" class="panel">
+    <!-- 1. Tema Warna -->
+    <div class="section">
+      <div class="section-title">
+        <span>Tema Background Laut</span>
+        <span style="color:var(--gold)">Samakan Banner</span>
+      </div>
+      <div class="btn-grid" id="themeGroup">
+        <button class="chip active" data-theme="ocean">🌊 Ocean Gold</button>
+        <button class="chip" data-theme="tiktok">🎵 TikTok Neon</button>
+        <button class="chip" data-theme="sultan">👑 Gold Sultan</button>
+        <button class="chip" data-theme="forgotten">🌌 Forgotten</button>
+      </div>
+    </div>
+
+    <!-- 2. Bingkai Layar Game Roblox -->
+    <div class="section">
+      <div class="section-title"><span>Bingkai Game Roblox</span></div>
+      <label class="toggle-row"><span>Tampilkan Bingkai Neon Game</span><input type="checkbox" id="frameCheck" checked /></label>
+      <div class="field">
+        <div class="field-header"><span>Posisi Atas Game (Bawah Banner)</span><span class="field-val" id="gameTopVal">18%</span></div>
+        <input type="range" id="gameTopRange" min="12" max="28" step="0.5" value="18" />
+      </div>
+      <div class="field">
+        <div class="field-header"><span>Tinggi Layar Game</span><span class="field-val" id="gameHVal">50%</span></div>
+        <input type="range" id="gameHRange" min="38" max="60" step="0.5" value="50" />
+      </div>
+    </div>
+
+    <!-- 3. Zona Bawah (Chat Kiri & Dock Poin Kanan) -->
+    <div class="section">
+      <div class="section-title"><span>Area Bawah (Anti Kosong)</span></div>
+      <label class="toggle-row"><span>Zona Chat Kiri Bawah</span><input type="checkbox" id="chatCheck" checked /></label>
+      <div class="field">
+        <div class="field-header"><span>Label Chat Kiri (kosongkan jika polos)</span></div>
+        <input type="text" id="chatLabelInput" value="LIVE CHAT" maxlength="24" />
+      </div>
+      <label class="toggle-row"><span>Card Kanan Bawah (Poin & Tag)</span><input type="checkbox" id="dockCheck" checked /></label>
+      <div class="field">
+        <div class="field-header"><span>Judul Card Kanan Bawah</span></div>
+        <input type="text" id="dockTitleInput" value="⚡ POIN OTOMATIS" maxlength="32" />
+      </div>
+      <div class="field">
+        <div class="field-header"><span>Tag / Hashtag Bawah</span></div>
+        <input type="text" id="dockTagInput" value="#GAME_ROBLOX • FISH IT!" maxlength="36" />
+      </div>
+    </div>
+
+    <!-- 4. Efek Laut -->
+    <div class="section">
+      <div class="section-title"><span>Animasi Laut Gelap</span></div>
+      <label class="toggle-row"><span>Gelembung & Kilau Halus</span><input type="checkbox" id="bubblesCheck" checked /></label>
+      <label class="toggle-row"><span>Sinar Cahaya Bawah Laut</span><input type="checkbox" id="raysCheck" checked /></label>
+      <div class="field">
+        <div class="field-header"><span>Kecepatan Ombak & Gelembung</span><span class="field-val" id="speedVal">1.00x</span></div>
+        <input type="range" id="speedRange" min="0.4" max="2.0" step="0.05" value="1.0" />
+      </div>
+    </div>
+
+    <!-- 5. Pasang ke TikTok LIVE Studio -->
+    <div class="section">
+      <div class="section-title"><span>Pasang di TikTok LIVE Studio</span></div>
+      <button id="copyUrlBtn" class="action-btn btn-obs">📋 Salin Link BG 9:16 (1080×1920)</button>
+      <button id="openCleanBtn" class="action-btn btn-secondary">Buka Versi Bersih (Tanpa Simulasi)</button>
+      <div class="hint">
+        Di <b>TikTok LIVE Studio</b> → <b>+ Add Source</b> → <b>Link</b> → Paste link hasil salin → Ukuran <b>Width 1080 × Height 1920</b> → Tarik layer-nya ke <b>PALING BAWAH</b> (di belakang Roblox & Banner)!
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="./bg-engine.js"></script>
+  <script>
+    (function () {
+      const api = window.BoboHuBgAPI;
+      const saved = api.loadSavedConfig();
+      const query = api.parseQueryConfig();
+      const state = Object.assign({}, api.DEFAULT_CONFIG, saved, query, { obsMode: false, previewMock: true });
+
+      const bg = new api.BoboHuOceanBg(document.getElementById('stage'), state);
+      window.__boboBg = bg;
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      function apply(partial) {
+        Object.assign(state, partial);
+        bg.updateConfig(state);
+        api.saveConfig(state);
+      }
+
+      // Hydrate UI controls
+      document.querySelectorAll('#themeGroup .chip').forEach((b) => {
+        b.classList.toggle('active', b.dataset.theme === state.theme);
+        b.addEventListener('click', () => {
+          document.querySelectorAll('#themeGroup .chip').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          apply({ theme: b.dataset.theme });
+        });
+      });
+
+      const frameCheck = document.getElementById('frameCheck');
+      frameCheck.checked = !!state.showFrame;
+      frameCheck.addEventListener('change', () => apply({ showFrame: frameCheck.checked }));
+
+      const gameTopRange = document.getElementById('gameTopRange');
+      const gameTopVal = document.getElementById('gameTopVal');
+      gameTopRange.value = state.gameTop;
+      gameTopVal.textContent = state.gameTop + '%';
+      gameTopRange.addEventListener('input', () => {
+        const v = parseFloat(gameTopRange.value);
+        gameTopVal.textContent = v + '%';
+        apply({ gameTop: v });
+      });
+
+      const gameHRange = document.getElementById('gameHRange');
+      const gameHVal = document.getElementById('gameHVal');
+      gameHRange.value = state.gameHeight;
+      gameHVal.textContent = state.gameHeight + '%';
+      gameHRange.addEventListener('input', () => {
+        const v = parseFloat(gameHRange.value);
+        gameHVal.textContent = v + '%';
+        apply({ gameHeight: v });
+      });
+
+      const chatCheck = document.getElementById('chatCheck');
+      chatCheck.checked = !!state.showChatZone;
+      chatCheck.addEventListener('change', () => apply({ showChatZone: chatCheck.checked }));
+
+      const chatLabelInput = document.getElementById('chatLabelInput');
+      chatLabelInput.value = state.chatLabel != null ? state.chatLabel : 'LIVE CHAT';
+      chatLabelInput.addEventListener('input', () => apply({ chatLabel: chatLabelInput.value }));
+
+      const dockCheck = document.getElementById('dockCheck');
+      dockCheck.checked = !!state.showDock;
+      dockCheck.addEventListener('change', () => apply({ showDock: dockCheck.checked }));
+
+      const dockTitleInput = document.getElementById('dockTitleInput');
+      dockTitleInput.value = state.dockTitle || '⚡ POIN OTOMATIS';
+      dockTitleInput.addEventListener('input', () => apply({ dockTitle: dockTitleInput.value }));
+
+      const dockTagInput = document.getElementById('dockTagInput');
+      dockTagInput.value = state.dockTag || '#GAME_ROBLOX • FISH IT!';
+      dockTagInput.addEventListener('input', () => apply({ dockTag: dockTagInput.value }));
+
+      const bubblesCheck = document.getElementById('bubblesCheck');
+      bubblesCheck.checked = !!state.showBubbles;
+      bubblesCheck.addEventListener('change', () => apply({ showBubbles: bubblesCheck.checked }));
+
+      const raysCheck = document.getElementById('raysCheck');
+      raysCheck.checked = !!state.showRays;
+      raysCheck.addEventListener('change', () => apply({ showRays: raysCheck.checked }));
+
+      const speedRange = document.getElementById('speedRange');
+      const speedVal = document.getElementById('speedVal');
+      speedRange.value = state.speed;
+      speedVal.textContent = Number(state.speed).toFixed(2) + 'x';
+      speedRange.addEventListener('input', () => {
+        const v = parseFloat(speedRange.value);
+        speedVal.textContent = v.toFixed(2) + 'x';
+        apply({ speed: v });
+      });
+
+      const mockBtn = document.getElementById('mockBtn');
+      mockBtn.addEventListener('click', () => {
+        state.previewMock = !state.previewMock;
+        bg.updateConfig({ previewMock: state.previewMock });
+        mockBtn.classList.toggle('active', state.previewMock);
+        mockBtn.textContent = state.previewMock ? '📱 Simulasi UI TikTok Live: ON' : '📱 Simulasi UI TikTok Live: OFF';
+      });
+
+      document.getElementById('togglePanelBtn').addEventListener('click', () => {
+        document.body.classList.toggle('panel-closed');
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('panel-closed');
+      });
+
+      document.getElementById('copyUrlBtn').addEventListener('click', () => {
+        const url = api.buildShareUrl(state, 'bg-ocean.html');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(
+            () => showToast('📋 Link Background 9:16 disalin! Paste di TikTok LIVE Studio.'),
+            () => prompt('Salin link Background 9:16:', url)
+          );
+        } else {
+          prompt('Salin link Background 9:16:', url);
+        }
+      });
+
+      document.getElementById('openCleanBtn').addEventListener('click', () => {
+        window.open(api.buildShareUrl(state, 'bg-ocean.html'), '_blank');
+      });
+    })();
+  </script>
+</body>
+</html>

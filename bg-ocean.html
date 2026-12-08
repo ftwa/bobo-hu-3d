@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOBO HU — Deep Ocean 9:16 Background (TikTok LIVE Studio)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #stage {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #031126;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <script src="./bg-engine.js"></script>
+  <script>
+    (function () {
+      const api = window.BoboHuBgAPI;
+      const hasQuery = window.location.search && window.location.search.length > 1;
+      const base = hasQuery ? api.DEFAULT_CONFIG : Object.assign({}, api.DEFAULT_CONFIG, api.loadSavedConfig());
+      const cfg = Object.assign({}, base, api.parseQueryConfig(), { obsMode: true, previewMock: false });
+      const bg = new api.BoboHuOceanBg(document.getElementById('stage'), cfg);
+      window.__boboBg = bg;
+
+      window.addEventListener('storage', function (ev) {
+        if (ev.key === 'bobo_hu_bg_v1' && !hasQuery) {
+          bg.updateConfig(Object.assign({}, api.DEFAULT_CONFIG, api.loadSavedConfig(), { obsMode: true, previewMock: false }));
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

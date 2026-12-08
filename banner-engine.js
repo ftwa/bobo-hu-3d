@@ -638,27 +638,31 @@
       const titleW = ctx.measureText(titleText).width;
       ctx.restore();
 
-      // Golden/Aqua Channel Tag pill next to BOBO HU (when space permits)
-      const tagStr = (this.config.tag || '@shiye977 • FISH IT!').trim();
-      const tagX = curX + titleW + 18;
+      // Golden/Aqua Channel Tag pill next to BOBO HU (crisp & readable on mobile screens!)
+      const tagStr = (this.config.tag || '@shiye977 • FISH IT!').trim().toUpperCase();
+      const tagX = curX + titleW + 16;
       const remainW = contentX + contentW - tagX;
-      if (tagStr && remainW > 130) {
+      if (tagStr && remainW > 110) {
         ctx.save();
-        ctx.font = '800 22px "Segoe UI", system-ui, sans-serif';
-        const tw = Math.min(remainW - 28, ctx.measureText(tagStr).width);
-        const pw = tw + 28;
-        const ph = 38;
+        ctx.font = `900 ${isCompact ? 26 : 28}px "Segoe UI", system-ui, sans-serif`;
+        const padX = 18;
+        const maxTextW = Math.max(60, remainW - padX * 2);
+        const tw = Math.min(maxTextW, ctx.measureText(tagStr).width);
+        const pw = tw + padX * 2;
+        const ph = isCompact ? 44 : 46;
         this._roundRect(ctx, tagX, topRowY - ph / 2, pw, ph, ph / 2);
         ctx.fillStyle = theme.tagBg;
         ctx.fill();
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.6;
         ctx.strokeStyle = theme.tagBorder;
         ctx.stroke();
 
         ctx.fillStyle = theme.tagColor;
+        ctx.shadowColor = 'rgba(0, 12, 28, 0.55)';
+        ctx.shadowBlur = 6;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(tagStr, tagX + 14, topRowY + 1, remainW - 28);
+        ctx.fillText(tagStr, tagX + padX, topRowY + 1, maxTextW);
         ctx.restore();
       }
 
