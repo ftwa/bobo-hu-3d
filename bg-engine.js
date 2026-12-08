@@ -1,12 +1,14 @@
 /**
  * BOBO HU — Animated 3D CGI 9:16 Underwater Wallpaper Engine (TikTok LIVE Studio)
- * Renders high-resolution Pixar/Blender 3D CGI underwater artwork with subtle living
- * parallax drift, volumetric light shimmer, rising bubbles & bioluminescent sparkles.
+ * Renders high-resolution Pixar/Blender 3D CGI underwater artwork with mathematically
+ * seamless 8-second looping parallax drift, volumetric light shimmer, rising bubbles &
+ * bioluminescent sparkles — plus built-in Video Loop Recorder (MP4/WebM) for ultra-low CPU!
  */
 (function (global) {
   'use strict';
 
   const STORAGE_KEY = 'bobo_hu_bg_v2';
+  const LOOP_SEC = 8.0; // Exact seamless loop duration (seconds)
 
   const BG_ARTWORKS = {
     'ocean-reef': {
@@ -136,6 +138,23 @@
     return base.toString();
   }
 
+  function pickRecorderMime() {
+    if (typeof MediaRecorder === 'undefined') return null;
+    const candidates = [
+      { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
+      { mime: 'video/mp4', ext: 'mp4' },
+      { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+      { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+      { mime: 'video/webm', ext: 'webm' },
+    ];
+    for (const c of candidates) {
+      try {
+        if (MediaRecorder.isTypeSupported(c.mime)) return c;
+      } catch (e) {}
+    }
+    return { mime: '', ext: 'webm' };
+  }
+
   class BoboHuOceanBg {
     constructor(container, initialConfig) {
       this.container = container;
@@ -160,26 +179,29 @@
       this.artImgs = {};
       this._preloadArtworks();
 
+      // Deterministic seamless-loop particles (integer cycles per LOOP_SEC!)
       this.bubbles = [];
-      for (let i = 0; i < 34; i++) {
+      for (let i = 0; i < 36; i++) {
         this.bubbles.push({
-          x: Math.random(),
-          y: Math.random(),
-          r: 4 + Math.random() * 12,
-          vy: 0.016 + Math.random() * 0.036,
-          phase: Math.random() * Math.PI * 2,
-          alpha: 0.22 + Math.random() * 0.42,
+          x: (i * 0.6180339887 + 0.07) % 1,
+          y0: Math.random(),
+          r: 4 + (i % 7) * 1.9,
+          cycles: i % 3 === 0 ? 2 : 1,
+          swayCycles: i % 2 === 0 ? 2 : 1,
+          phase: (i * 1.37) % (Math.PI * 2),
+          alpha: 0.24 + (i % 5) * 0.10,
         });
       }
 
       this.sparks = [];
       for (let i = 0; i < 30; i++) {
         this.sparks.push({
-          x: Math.random(),
-          y: Math.random(),
-          sz: 3 + Math.random() * 6,
-          vy: 0.008 + Math.random() * 0.018,
-          phase: Math.random() * Math.PI * 2,
+          x: (i * 0.3819660113 + 0.13) % 1,
+          y0: Math.random(),
+          sz: 3.5 + (i % 5) * 1.4,
+          cycles: 1,
+          twinkleCycles: i % 2 === 0 ? 3 : 2,
+          phase: (i * 1.91) % (Math.PI * 2),
           alt: i % 2 === 0,
         });
       }
@@ -187,6 +209,7 @@
       this.elapsed = 0;
       this.lastFrame = performance.now();
       this.disposed = false;
+      this.recording = false;
 
       this._tick = this._loop.bind(this);
       this._rafId = requestAnimationFrame(this._tick);
@@ -228,6 +251,105 @@
       return true;
     }
 
+    /**
+     * Records a crisp 720x1280 (exact 9:16 HD, 30 FPS) mathematically seamless 8-second loop video
+     * (MP4 H.264 when supported, else WebM VP9/VP8) for ultra-low CPU playback in TikTok LIVE Studio!
+     */
+    startRecording(durationSec, onProgress, onDone) {
+      if (this.recording) return false;
+      const picked = pickRecorderMime();
+      if (!picked || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
+        if (onDone) onDone(false, 'Browser tidak mendukung perekaman video.');
+        return false;
+      }
+
+      const artKey = this.config.art || 'ocean-reef';
+      if (!this.artImgs[artKey]) {
+        if (onDone) onDone(false, 'Tunggu gambar wallpaper selesai dimuat...');
+        return false;
+      }
+
+      const dur = Math.max(4, Number(durationSec) || LOOP_SEC);
+      const recW = 720;
+      const recH = 1280;
+      const recCanvas = document.createElement('canvas');
+      recCanvas.width = recW;
+      recCanvas.height = recH;
+      const recCtx = recCanvas.getContext('2d');
+
+      const stream = recCanvas.captureStream(30);
+      const opts = { videoBitsPerSecond: 6_500_000 };
+      if (picked.mime) opts.mimeType = picked.mime;
+
+      let recorder;
+      try {
+        recorder = new MediaRecorder(stream, opts);
+      } catch (e) {
+        try {
+          recorder = new MediaRecorder(stream);
+        } catch (err) {
+          if (onDone) onDone(false, 'Gagal mulai perekam video: ' + err.message);
+          return false;
+        }
+      }
+
+      this.recording = true;
+      const chunks = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+
+      recorder.onstop = () => {
+        this.recording = false;
+        try {
+          const blob = new Blob(chunks, { type: recorder.mimeType || (picked.ext === 'mp4' ? 'video/mp4' : 'video/webm') });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `bobo-hu-bg-${artKey}-loop-9x16.${picked.ext}`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }, 1000);
+          if (onDone) onDone(true, picked.ext.toUpperCase());
+        } catch (e) {
+          if (onDone) onDone(false, e.message);
+        }
+      };
+
+      // Draw frame 0 immediately so stream starts clean, then pump exact loop time 0 -> dur
+      const renderRecFrame = (tSec) => {
+        recCtx.save();
+        recCtx.scale(recW / this.W, recH / this.H);
+        this._renderScene(recCtx, tSec, false); // never include mock UI in exported video!
+        recCtx.restore();
+      };
+
+      renderRecFrame(0);
+      recorder.start(250);
+      const startTime = performance.now();
+
+      const pump = () => {
+        if (!this.recording || this.disposed) return;
+        const elapsedSec = (performance.now() - startTime) / 1000;
+        if (elapsedSec >= dur) {
+          renderRecFrame(dur);
+          if (onProgress) onProgress(dur, dur);
+          try {
+            recorder.stop();
+          } catch (e) {}
+          return;
+        }
+        renderRecFrame(elapsedSec);
+        if (onProgress) onProgress(elapsedSec, dur);
+        requestAnimationFrame(pump);
+      };
+      requestAnimationFrame(pump);
+      return true;
+    }
+
     _roundRect(ctx, x, y, w, h, r) {
       const rr = Math.min(r, w / 2, h / 2);
       ctx.beginPath();
@@ -247,16 +369,16 @@
       ctx.save();
       ctx.globalAlpha = alpha;
       const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
-      g.addColorStop(0, 'rgba(255,255,255,0.45)');
-      g.addColorStop(0.65, 'rgba(130,245,255,0.14)');
-      g.addColorStop(0.95, 'rgba(185,252,255,0.72)');
+      g.addColorStop(0, 'rgba(255,255,255,0.48)');
+      g.addColorStop(0.65, 'rgba(130,245,255,0.16)');
+      g.addColorStop(0.95, 'rgba(185,252,255,0.78)');
       g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
       ctx.beginPath();
       ctx.arc(cx - r * 0.32, cy - r * 0.32, r * 0.22, 0, Math.PI * 2);
       ctx.fill();
@@ -281,33 +403,27 @@
       ctx.restore();
     }
 
-    _loop(now) {
-      if (this.disposed) return;
-      this._rafId = requestAnimationFrame(this._tick);
-
-      const dt = Math.min((now - this.lastFrame) / 1000, 0.05);
-      this.lastFrame = now;
-      const speed = Math.max(0.25, Number(this.config.speed) || 1.0);
-      this.elapsed += dt * speed;
-      const t = this.elapsed;
-
-      const ctx = this.ctx;
+    _renderScene(ctx, t, allowMock) {
       const W = this.W;
       const H = this.H;
       const artKey = this.config.art || 'ocean-reef';
       const meta = BG_ARTWORKS[artKey] || BG_ARTWORKS['ocean-reef'];
       const img = this.artImgs[artKey];
 
-      // 1. Full-Bleed 3D CGI Illustrated Underwater Wallpaper with gentle living drift!
+      // Exact seamless loop progress u in [0, 1) and angle theta in [0, 2*PI)
+      const u = ((t / LOOP_SEC) % 1 + 1) % 1;
+      const theta = u * Math.PI * 2;
+
+      // 1. Full-Bleed 3D CGI Illustrated Underwater Wallpaper with seamless breathing parallax!
       ctx.fillStyle = '#031126';
       ctx.fillRect(0, 0, W, H);
 
       if (img) {
         ctx.save();
         if (this.config.showMotion) {
-          const zoom = 1.028 + 0.008 * Math.sin(t * 0.42);
-          const dx = Math.sin(t * 0.31) * 10;
-          const dy = Math.cos(t * 0.27) * 12;
+          const zoom = 1.028 + 0.008 * Math.sin(theta);
+          const dx = Math.sin(theta) * 10;
+          const dy = Math.cos(theta) * 12;
           const dw = W * zoom;
           const dh = H * zoom;
           ctx.drawImage(img, (W - dw) / 2 + dx, (H - dh) / 2 + dy, dw, dh);
@@ -317,12 +433,12 @@
         ctx.restore();
       }
 
-      // 2. Subtle Volumetric Top Sunlight Pulse (blends organically with the 3D artwork!)
+      // 2. Subtle Seamless Volumetric Top Sunlight Pulse
       if (this.config.showShimmer) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        const pulse = 0.55 + 0.45 * Math.sin(t * 1.15);
-        const cx = W * 0.5 + Math.sin(t * 0.55) * 60;
+        const pulse = 0.55 + 0.45 * Math.sin(theta * 2);
+        const cx = W * 0.5 + Math.sin(theta) * 60;
         const g = ctx.createRadialGradient(cx, 80, 40, cx, 360, W * 0.78);
         g.addColorStop(0, meta.topGlow);
         g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -339,27 +455,20 @@
         ctx.fillRect(0, 0, W, H);
       }
 
-      // 4. Living Rising Translucent Bubbles & Bioluminescent Sparks
+      // 4. Seamless Rising Translucent Bubbles & Bioluminescent Sparks
       if (this.config.showBubbles) {
         for (const b of this.bubbles) {
-          b.y -= dt * speed * b.vy;
-          if (b.y < -0.04) {
-            b.y = 1.04;
-            b.x = Math.random();
-          }
-          const bx = b.x * W + Math.sin(t * 1.5 + b.phase) * 16;
-          const by = b.y * H;
+          const yNorm = ((b.y0 - u * b.cycles) % 1 + 1) % 1;
+          const by = (-0.04 + yNorm * 1.08) * H;
+          const bx = b.x * W + Math.sin(theta * b.swayCycles + b.phase) * 16;
           this._drawBubble(ctx, bx, by, b.r, b.alpha);
         }
 
         for (const s of this.sparks) {
-          s.y -= dt * speed * s.vy;
-          if (s.y < -0.03) {
-            s.y = 1.03;
-            s.x = Math.random();
-          }
-          const tw = 0.2 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.6 + s.phase), 2);
-          this._drawStar(ctx, s.x * W, s.y * H, s.sz, s.alt ? meta.sparkA : meta.sparkB, tw * 0.78);
+          const yNorm = ((s.y0 - u * s.cycles) % 1 + 1) % 1;
+          const sy = (-0.03 + yNorm * 1.06) * H;
+          const tw = 0.2 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(theta * s.twinkleCycles + s.phase), 2);
+          this._drawStar(ctx, s.x * W, sy, s.sz, s.alt ? meta.sparkA : meta.sparkB, tw * 0.82);
         }
       }
 
@@ -467,10 +576,21 @@
         ctx.restore();
       }
 
-      // Studio-Only Mock TikTok Live Preview Guide (OFF by default!)
-      if (this.config.previewMock && !this.config.obsMode) {
+      if (allowMock && this.config.previewMock && !this.config.obsMode) {
         this._drawMockGuide(ctx, W, H, frameX, frameY, frameW, frameH);
       }
+    }
+
+    _loop(now) {
+      if (this.disposed) return;
+      this._rafId = requestAnimationFrame(this._tick);
+
+      const dt = Math.min((now - this.lastFrame) / 1000, 0.05);
+      this.lastFrame = now;
+      const speed = Math.max(0.25, Number(this.config.speed) || 1.0);
+      this.elapsed += dt * speed;
+
+      this._renderScene(this.ctx, this.elapsed, true);
     }
 
     _drawMockGuide(ctx, W, H, frameX, frameY, frameW, frameH) {
@@ -509,7 +629,6 @@
       ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
       ctx.fillText('LAYAR GAME ROBLOX', W / 2, frameY + frameH / 2);
 
-      // Mock bottom-left chat bubbles
       const chats = ['user_mabar: Bang gas Secret!! 🔥', 'galatama_pro: BG lautnya keren!!'];
       let cy = H - 270;
       ctx.textAlign = 'left';
@@ -542,6 +661,7 @@
   global.BoboHuBgAPI = {
     BG_ARTWORKS,
     DEFAULT_CONFIG,
+    LOOP_SEC,
     parseQueryConfig,
     loadSavedConfig,
     saveConfig,

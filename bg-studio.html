@@ -148,6 +148,8 @@
       display: flex; align-items: center; justify-content: center; gap: 7px;
     }
     .btn-obs { background: linear-gradient(135deg, #00e5ff, #0095ff); color: #041320; }
+    .btn-video { background: linear-gradient(135deg, #ff3b6b, #ff8a00); color: #ffffff; box-shadow: 0 6px 20px rgba(255, 59, 107, 0.32); }
+    .btn-video:disabled { opacity: 0.72; cursor: wait; }
     .btn-gold { background: linear-gradient(135deg, #ffd24c, #ff9900); color: #1d1000; }
     .btn-secondary { background: rgba(255, 255, 255, 0.08); color: #f0f6ff; border: 1px solid rgba(255, 255, 255, 0.16); }
     .hint { font-size: 11px; line-height: 1.48; color: var(--muted); }
@@ -205,12 +207,16 @@
 
     <!-- 3. Pasang ke TikTok LIVE Studio -->
     <div class="section">
-      <div class="section-title"><span>Pasang di TikTok LIVE Studio</span></div>
-      <button id="copyUrlBtn" class="action-btn btn-obs">📋 Salin Link Wallpaper Hidup (1080×1920)</button>
-      <button id="downloadImgBtn" class="action-btn btn-gold">⬇️ Download Gambar Wallpaper PNG (1080×1920)</button>
+      <div class="section-title">
+        <span>Pasang di TikTok LIVE Studio</span>
+        <span style="color:var(--gold)">Anti Berat!</span>
+      </div>
+      <button id="recordVideoBtn" class="action-btn btn-video">🎬 Download Video Loop 8 Detik (Bergerak & Ringan)</button>
+      <button id="downloadImgBtn" class="action-btn btn-gold">⬇️ Download Gambar Statis PNG (1080×1920)</button>
+      <button id="copyUrlBtn" class="action-btn btn-obs">📋 Salin Link Browser (540×960)</button>
       <button id="openCleanBtn" class="action-btn btn-secondary">Buka Versi Bersih Fullscreen</button>
       <div class="hint">
-        Bisa pakai <b>Link</b> (ada animasi gelembung & gerak air hidup) atau <b>Download Gambar PNG</b> lalu masukkan lewat <b>+ Add Source → Image</b>. Taruh di layer <b>PALING BAWAH</b>!
+        <b>Paling direkomendasikan:</b> klik <b>Download Video Loop 8 Detik</b> → di TikTok LIVE Studio pilih <b>+ Add Source → Video</b> → centang <b>Loop</b> → taruh di layer <b>PALING BAWAH</b>. Gelembung tetap hidup tanpa bikin PC berat & ukuran langsung pas 9:16!
       </div>
     </div>
 
@@ -386,6 +392,33 @@
       window.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT') return;
         if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('panel-closed');
+      });
+
+      const recordVideoBtn = document.getElementById('recordVideoBtn');
+      const defaultRecLabel = recordVideoBtn.textContent;
+      recordVideoBtn.addEventListener('click', () => {
+        if (bg.recording) return;
+        recordVideoBtn.disabled = true;
+        showToast('🎬 Merekam Video Loop 8 Detik (seamless)... tunggu sebentar!');
+        const ok = bg.startRecording(
+          api.LOOP_SEC || 8,
+          (cur, total) => {
+            recordVideoBtn.textContent = `● MEREKAM VIDEO LOOP... ${cur.toFixed(1)}s / ${total.toFixed(0)}s`;
+          },
+          (success, info) => {
+            recordVideoBtn.disabled = false;
+            recordVideoBtn.textContent = defaultRecLabel;
+            if (success) {
+              showToast(`✅ Video Loop ${info} tersimpan! Masuk ke TikTok Studio → Video → centang Loop.`);
+            } else {
+              showToast('⚠️ ' + (info || 'Gagal merekam video.'));
+            }
+          }
+        );
+        if (!ok) {
+          recordVideoBtn.disabled = false;
+          recordVideoBtn.textContent = defaultRecLabel;
+        }
       });
 
       document.getElementById('copyUrlBtn').addEventListener('click', () => {
