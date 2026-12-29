@@ -344,6 +344,7 @@
     }
 
     _renderFrame(t, dt) {
+      const speed = Math.max(0.25, Number(this.config.speed) || 1.0);
       const ctx = this.ctx;
       const W = this.W;
       const H = this.H;
