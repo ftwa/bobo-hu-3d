@@ -176,6 +176,7 @@
       font-size: 12.5px; font-weight: 800; cursor: pointer;
     }
     .btn-obs { background: linear-gradient(135deg, #00e5ff, #ffd24c); color: #061420; }
+    .btn-png { background: linear-gradient(135deg, #10b981, #06b6d4); color: #04151f; box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35); }
     .btn-record { background: linear-gradient(135deg, #ff3b6b, #ff8c1a); color: #fff; }
     .btn-secondary { background: rgba(255, 255, 255, 0.08); color: #f0f6ff; border: 1px solid rgba(255, 255, 255, 0.16); }
     .hint { font-size: 11px; line-height: 1.45; color: var(--muted); }
@@ -202,6 +203,7 @@
 
   <div class="quick-bar">
     <button id="phoneSimBtn" class="chip" style="border-radius:999px;padding:7px 12px;">📱 Simulasi HP 9:16</button>
+    <button id="quickPngBtn" class="burst-btn" style="background:linear-gradient(135deg,#10b981,#06b6d4);color:#04151f;">🖼️ Simpan Gambar PNG</button>
     <button id="burstBtn" class="burst-btn">🔥 Trigger Burst (Spasi)</button>
   </div>
 
@@ -282,14 +284,15 @@
       </div>
     </div>
 
-    <!-- 6. Pasang ke TikTok LIVE Studio & Rekam Video -->
+    <!-- 6. Pasang ke TikTok LIVE Studio & Download PNG / Video -->
     <div class="section">
-      <div class="section-title"><span>Pasang di TikTok LIVE Studio</span></div>
-      <button id="copyBannerUrlBtn" class="action-btn btn-obs">📋 Salin Link Banner (TikTok LIVE Studio)</button>
+      <div class="section-title"><span>Pasang di TikTok LIVE Studio</span><span style="color:#34d399;">0% GPU</span></div>
+      <button id="downloadPngBtn" class="action-btn btn-png">🖼️ Download Gambar PNG Transparan (Ringan)</button>
+      <button id="copyBannerUrlBtn" class="action-btn btn-obs">📋 Salin Link Banner (Animasi Live)</button>
       <button id="openCleanBannerBtn" class="action-btn btn-secondary">Buka Versi Bersih Transparan</button>
       <button id="recordBannerBtn" class="action-btn btn-record">● Rekam Banner ke Video WebM (8 Detik)</button>
       <div class="hint">
-        Di <b>TikTok LIVE Studio</b> → <b>+ Add Source</b> → <b>Link</b> → Paste link hasil salin! Ukuran disarankan: <b>1100 × 300</b> (Lebar) atau <b>900 × 320</b> (HP 9:16).
+        <b>Paling Ringan (0% GPU):</b> Klik <b>Download Gambar PNG</b> → di TikTok LIVE Studio pilih <b>+ Add Source → Image</b> → pilih file PNG! (Tajam <b>1480×380</b> / <b>1080×380</b> transparan).
       </div>
     </div>
   </aside>
@@ -298,7 +301,7 @@
 
   <script src="./cgi-data.js"></script>
   <script src="./fishit-data.js"></script>
-  <script src="./banner-engine.js"></script>
+  <script src="./banner-engine.js?v=20261229_png_v1"></script>
   <script>
     (function () {
       const api = window.BoboHuBannerAPI;
@@ -410,6 +413,17 @@
         if (e.key === 'h' || e.key === 'H') togglePanel();
         else if (e.code === 'Space') { e.preventDefault(); banner.triggerBurst(); }
       });
+
+      function handleDownloadPng() {
+        try {
+          banner.exportPng();
+          showToast('🖼️ Gambar Banner PNG Transparan (HD 0% GPU) berhasil di-download!');
+        } catch (e) {
+          showToast('Gagal simpan PNG: ' + (e && e.message ? e.message : e));
+        }
+      }
+      document.getElementById('downloadPngBtn').addEventListener('click', handleDownloadPng);
+      document.getElementById('quickPngBtn').addEventListener('click', handleDownloadPng);
 
       document.getElementById('openCleanBannerBtn').addEventListener('click', () => {
         window.open('./banner.html' + api.buildBannerUrl(state), '_blank');

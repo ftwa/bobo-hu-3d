@@ -340,6 +340,10 @@
         this.burstEnergy = Math.max(0, this.burstEnergy - dt * 1.45);
       }
 
+      this._renderFrame(t, dt);
+    }
+
+    _renderFrame(t, dt) {
       const ctx = this.ctx;
       const W = this.W;
       const H = this.H;
@@ -684,7 +688,15 @@
       ctx.font = `800 ${isCompact ? 26 : 30}px "Segoe UI", system-ui, sans-serif`;
       ctx.textBaseline = 'middle';
 
-      if (this.config.textMode === 'slides') {
+      if (this._exportingPng) {
+        // Static HD PNG: tampilkan teks rapi di tengah agar tidak terpotong di tepi marquee!
+        const msg = (this.config.subtitle || 'LIVE FISH IT! • TAP TAP LAYAR').toUpperCase();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.shadowColor = 'rgba(0, 229, 255, 0.45)';
+        ctx.shadowBlur = 8;
+        ctx.fillText(msg, contentX + contentW / 2, botRowY + 1, contentW - 36);
+      } else if (this.config.textMode === 'slides') {
         const slides = Array.isArray(this.config.slides) && this.config.slides.length
           ? this.config.slides
           : [this.config.subtitle];
@@ -751,6 +763,32 @@
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         this._drawStar(ctx, p.x, p.y, p.sz * Math.min(1, p.life * 1.4), p.col, Math.min(1, p.life * 1.3));
+      }
+    }
+
+    // Export 1 Frame Gambar PNG HD Transparan (0% beban GPU di TikTok LIVE Studio / OBS!)
+    exportPng(options) {
+      const opts = Object.assign({ filename: '' }, options || {});
+      const prevRec = this.recording;
+      const prevRecBg = this.recBgMode;
+      this.recording = false;
+      this.recBgMode = 'transparent';
+      this._exportingPng = true;
+      try {
+        this._renderFrame(this.elapsed || 0.4, 0);
+        const dataUrl = this.canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        a.href = dataUrl;
+        a.download = opts.filename || `bobo-hu-banner-${this.config.theme}-${this.config.fishPack}-${this.config.format}-${stamp}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return dataUrl;
+      } finally {
+        this._exportingPng = false;
+        this.recording = prevRec;
+        this.recBgMode = prevRecBg;
       }
     }
 
